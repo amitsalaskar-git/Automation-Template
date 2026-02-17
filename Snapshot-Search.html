@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>VM Snapshot Portal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+        /* EXACT SAME CSS as original */
+        :root {
+            --primary: #166534;
+            --primary-dark: #14532d;
+            --accent: #2563eb;
+            --accent-dark: #1d4ed8;
+            --bg-soft: #f3f4f6;
+            --border-soft: #d1d5db;
+            --text-main: #111827;
+            --text-muted: #4b5563;
+            --surface: #ffffff;
+            --danger: #b91c1c;
+            --success: #16a34a;
+        }
+
+        body.dark {
+            --primary: #22c55e;
+            --primary-dark: #16a34a;
+            --accent: #60a5fa;
+            --accent-dark: #3b82f6;
+            --bg-soft: #020617;
+            --border-soft: #1f2937;
+            --text-main: #e5e7eb;
+            --text-muted: #9ca3af;
+            --surface: #020617;
+            --danger: #f97373;
+            --success: #4ade80;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-main);
+            background:
+                linear-gradient(rgba(0, 60, 20, 0.55), rgba(0, 60, 20, 0.85)),
+                url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80")
+                    no-repeat center center fixed;
+            background-size: cover;
+        }
+
+        body.dark {
+            background:
+                radial-gradient(circle at top, #0f172a 0, #020617 45%, #000000 100%);
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.97);
+            padding: 24px 28px;
+            border-radius: 18px;
+            box-shadow:
+                0 18px 45px rgba(15, 23, 42, 0.35),
+                0 0 0 1px rgba(148, 163, 184, 0.15);
+            max-width: 1280px;
+            width: 96%;
+            backdrop-filter: blur(10px);
+            color: var(--text-main);
+        }
+
+        body.dark .container {
+            background: rgba(15, 23, 42, 0.96);
+            box-shadow:
+                0 18px 50px rgba(0, 0, 0, 0.75),
+                0 0 0 1px rgba(15, 23, 42, 0.9);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 18px 16px;
+                border-radius: 14px;
+                width: 98%;
+            }
+        }
+
+        h2 {
+            text-align: center;
+            color: var(--primary-dark);
+            margin: 4px 0 16px 0;
+            font-size: 26px;
+            letter-spacing: 0.03em;
+        }
+
+        input[type="text"], select {
+            width: 320px;
+            max-width: 100%;
+            padding: 8px 10px;
+            font-size: 14px;
+            border: 1px solid var(--border-soft);
+            border-radius: 6px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+            background: #f9fafb;
+            color: var(--text-main);
+        }
+
+        body.dark input[type="text"], body.dark select {
+            background: #020617;
+            border-color: #1e293b;
+            color: var(--text-main);
+        }
+
+        input[type="text"]:focus, select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.35);
+            background: #ffffff;
+        }
+
+        body.dark input[type="text"]:focus, body.dark select:focus {
+            background: #020617;
+            box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.65);
+        }
+
+        input[type="password"] {
+            width: 200px;
+            max-width: 100%;
+            padding: 8px 10px;
+            font-size: 14px;
+            border: 1px solid var(--border-soft);
+            border-radius: 6px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+            background: #f9fafb;
+            color: var(--text-main);
+        }
+
+        body.dark input[type="password"] {
+            background: #020617;
+            border-color: #1e293b;
+            color: var(--text-main);
+        }
+
+        input[type="password"]:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.35);
+            background: #ffffff;
+        }
+
+        body.dark input[type="password"]:focus {
+            background: #020617;
+            box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.65);
+        }
+
+        button {
+            padding: 8px 18px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 999px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: 0.01em;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition:
+                background-color 0.15s ease,
+                box-shadow 0.15s ease,
+                transform 0.05s ease;
+            box-shadow: 0 8px 18px rgba(22, 101, 52, 0.25);
+            white-space: nowrap;
+            margin-bottom: 10px;
+        }
+
+        button:hover:not(:disabled) {
+            background: var(--primary-dark);
+            box-shadow: 0 10px 22px rgba(22, 101, 52, 0.3);
+            transform: translateY(-1px);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+            box-shadow: 0 6px 14px rgba(22, 101, 52, 0.25);
+        }
+
+        button:disabled {
+            background: #4b5563;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .top-bar-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--surface);
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            box-shadow: 0 4px 10px rgba(34, 197, 94, 0.5);
+        }
+
+        body.dark .top-bar-title {
+            box-shadow: 0 4px 14px rgba(22, 163, 74, 0.9);
+        }
+
+        .top-bar-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .top-bar button {
+            background: var(--accent);
+            box-shadow: 0 8px 18px rgba(37, 99, 235, 0.3);
+        }
+
+        .top-bar button:hover:not(:disabled) {
+            background: var(--accent-dark);
+        }
+
+        .theme-toggle-btn {
+            background: transparent;
+            border-radius: 999px;
+            padding: 6px 10px;
+            border: 1px solid rgba(148, 163, 184, 0.7);
+            color: var(--text-muted);
+            box-shadow: none;
+            font-size: 12px;
+            gap: 4px;
+        }
+
+        .theme-toggle-btn:hover {
+            background: rgba(148, 163, 184, 0.12);
+            border-color: rgba(148, 163, 184, 0.9);
+        }
+
+        /* Login Status Bar */
+        .login-status {
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+            color: white;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 10px rgba(34, 197, 94, 0.3);
+        }
+
+        .login-status button {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 4px 10px;
+            font-size: 11px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .login-status button:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .section-caption {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .snapshot-card {
+            background-color: #f9fafb;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-top: 10px;
+            border: 1px solid #e5e7eb;
+            box-shadow: inset 0 0 0 1px rgba(243, 244, 246, 0.6);
+        }
+
+        body.dark .snapshot-card {
+            background: radial-gradient(circle at top left, #1e293b 0, #020617 60%);
+            border-color: #1f2937;
+            box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.9);
+        }
+
+        .snapshot-card h3 {
+            margin-top: 0;
+            margin-bottom: 8px;
+            font-size: 16px;
+            color: var(--primary-dark);
+        }
+
+        .snapshot-status-ok,
+        .snapshot-status-bad {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            color: #fff;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+
+        .snapshot-status-ok { background-color: #16a34a; }
+        .snapshot-status-bad { background-color: #dc2626; }
+
+        .table-container {
+            margin-top: 15px;
+            max-height: 450px;
+            overflow: auto;
+            border-radius: 10px;
+            border: 1px solid #e5e7eb;
+            background: linear-gradient(to bottom, #f9fafb, #ffffff);
+        }
+
+        body.dark .table-container {
+            border-color: #111827;
+            background: radial-gradient(circle at top, #020617 0, #020617 40%, #000000 100%);
+        }
+
+        .table-scroll-hint {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-align: right;
+            margin-top: 4px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0;
+            background: var(--surface);
+        }
+
+        th, td {
+            text-align: left;
+            padding: 6px 8px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 12px;
+            white-space: nowrap;
+            color: var(--text-main);
+        }
+
+        body.dark th, body.dark td { border-bottom-color: #111827; }
+
+        th {
+            background: linear-gradient(to bottom, #e3f2e9, #d1fae5);
+            color: var(--primary-dark);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            border-bottom: 1px solid #bfdbfe;
+        }
+
+        body.dark th {
+            background: linear-gradient(to bottom, #0f172a, #020617);
+            border-bottom-color: #1d4ed8;
+            color: #e5e7eb;
+        }
+
+        .cell-power-on { color: var(--success); font-weight: 600; }
+        .cell-power-off { color: #6b7280; }
+        body.dark .cell-power-off { color: #9ca3af; }
+
+        .cell-tools-bad { color: var(--danger); font-weight: 600; }
+
+        .success { color: #15803d; font-weight: 600; }
+        body.dark .success { color: #4ade80; }
+
+        .error { color: var(--danger); font-weight: 600; }
+
+        .footer {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-top: 18px;
+            padding-top: 10px;
+            border-top: 1px solid #d1fae5;
+        }
+
+        body.dark .footer { border-top-color: #1e293b; }
+        .footer strong { color: var(--primary-dark); }
+
+        /* Inline snapshot details table within snapshot card */
+        #result table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 6px;
+        }
+
+        #result th, #result td {
+            padding: 4px 6px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 12px;
+        }
+
+        #result th {
+            width: 180px;
+            background: #f3f4f6;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        body.dark #result th { background: #020617; border-bottom-color: #111827; }
+        body.dark #result td { border-bottom-color: #111827; }
+
+        /* Login Form Styles */
+        .login-form {
+            max-width: 400px;
+            margin: 0 auto;
+            padding: 20px;
+            background: var(--surface);
+            border-radius: 12px;
+            border: 1px solid var(--border-soft);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .login-form h3 {
+            text-align: center;
+            color: var(--primary-dark);
+            margin-bottom: 20px;
+        }
+
+        .login-form input {
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .login-form button {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .login-message {
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 10px;
+        }
+
+        .error-message {
+            color: var(--danger);
+            font-weight: 600;
+        }
+
+        .success-message {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        /* New styles for vCenter selection dropdown */
+        .vcenter-selection {
+            background: var(--surface);
+            border: 1px solid var(--border-soft);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .vcenter-selection select {
+            width: 100%;
+            max-width: 400px;
+            margin: 15px auto;
+            padding: 10px;
+            font-size: 14px;
+            border: 2px solid var(--primary);
+            border-radius: 8px;
+            background: var(--surface);
+            cursor: pointer;
+        }
+
+        .vcenter-selection select:focus {
+            border-color: var(--accent);
+            outline: none;
+        }
+
+        .vcenter-selection label {
+            display: block;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--primary-dark);
+            margin-bottom: 10px;
+        }
+
+        .vcenter-selection .vm-name-highlight {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--accent-dark);
+            background: rgba(37, 99, 235, 0.1);
+            padding: 5px 15px;
+            border-radius: 999px;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+
+        .vcenter-list-badge {
+            display: inline-block;
+            background: var(--bg-soft);
+            color: var(--text-muted);
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        @media (max-width: 768px) {
+            h2 { font-size: 20px; }
+
+            .top-bar {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .top-bar-title { font-size: 18px; }
+
+            .top-bar-actions {
+                width: 100%;
+                justify-content: space-between;
+                flex-wrap: wrap;
+            }
+
+            .section-caption { font-size: 12px; }
+            .table-container { max-height: 360px; }
+
+            .login-form {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <div class="top-bar-title">VM Snapshot Portal</div>
+            <div class="top-bar-actions">
+                <button onclick="window.location.href='https://BYDE94187K8.bayer.cnb:5001/'">
+                    ESXi Host Dashboard
+                </button>
+                <button onclick="window.location.href='https://BYDE94187K8.bayer.cnb:5002/'">
+                    Datastore Dashboard
+                </button>
+                <button onclick="window.location.href='https://BYDE94187K8.bayer.cnb:5000/inventory'">
+                    VM Inventory Portal
+                </button>
+                <div id="login-status-placeholder"></div>
+                <button class="theme-toggle-btn" type="button" onclick="toggleTheme()">
+                    <span id="theme-toggle-text">Dark</span>
+                </button>
+            </div>
+        </div>
+
+        <h2>VM Snapshot Portal</h2>
+
+        <!-- Login Form (initially shown) -->
+        <div id="login-form-container">
+            <div class="login-form">
+                <h3>Bayer Domain Authentication Required</h3>
+                <input type="text" id="login-username" placeholder="Username (e.g. john.doe)" />
+                <input type="password" id="login-password" placeholder="Password" />
+                <button onclick="login()">Login</button>
+                <div id="login-message" class="login-message"></div>
+                <p class="login-message">Use your Bayer domain credentials. Your user ID will be recorded for audit purposes.</p>
+            </div>
+        </div>
+
+        <!-- Snapshot Search Content (hidden until login) -->
+        <div id="snapshot-content" style="display: none;">
+            <p class="section-caption">
+                Search a VM and check if snapshot creation is allowed.
+            </p>
+            <div style="text-align: center; margin-bottom: 10px;">
+                <input type="text" id="vm-name" placeholder="Enter VM name" />
+                <button onclick="searchVM()">Search</button>
+            </div>
+            
+            <!-- vCenter Selection Dropdown (initially hidden) -->
+            <div id="vcenter-selection-container" class="vcenter-selection" style="display: none;">
+                <div class="vm-name-highlight" id="selected-vm-name-display"></div>
+                <label for="vcenter-select">Select vCenter Server where VM is located:</label>
+                <select id="vcenter-select" onchange="showVMDetailsFromSelection()">
+                    <option value="">-- Choose vCenter --</option>
+                </select>
+                <p class="section-caption" style="margin-top: 10px;">
+                    <span class="vcenter-list-badge" id="vcenter-count"></span>
+                    Multiple vCenter servers have a VM with this name. Please select the correct one.
+                </p>
+            </div>
+            
+            <!-- VM Details Container (shown after vCenter selection) -->
+            <div id="vm-details-container" style="display: none;"></div>
+            
+            <!-- Original result div (kept for backward compatibility but not used for duplicates) -->
+            <div id="result" class="snapshot-card"></div>
+        </div>
+
+        <div class="footer">
+            Version 2.4 &nbsp;&nbsp; Developed By <strong>Amit Salaskar</strong> &nbsp;&nbsp; | &nbsp;&nbsp; 
+            <span id="user-info-display"></span>
+        </div>
+    </div>
+
+    <script>
+        const BACKEND_URL = "https://BYDE94187K8.bayer.cnb:5000";
+        let currentUser = null;
+        // Store last search results
+        let LAST_SEARCH_RESULTS = [];
+        // Store current selected VM data
+        let CURRENT_SELECTED_VM = null;
+        // Store VM name for duplicate handling
+        let CURRENT_SEARCHED_VM_NAME = '';
+
+        // Helper function to escape HTML special characters
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Authentication Functions
+        async function checkAuth() {
+            try {
+                const response = await fetch(BACKEND_URL + "/api/auth/session");
+                const data = await response.json();
+                
+                if (data.authenticated) {
+                    currentUser = data.user;
+                    updateUIForLoggedInUser();
+                    return true;
+                } else {
+                    showLoginForm();
+                    return false;
+                }
+            } catch (error) {
+                console.error("Auth check failed:", error);
+                showLoginForm();
+                return false;
+            }
+        }
+
+        async function login() {
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            
+            if (!username || !password) {
+                showLoginMessage('Please enter both username and password', 'error');
+                return;
+            }
+            
+            showLoginMessage('Authenticating...', 'info');
+            
+            try {
+                const response = await fetch(BACKEND_URL + "/api/auth/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    currentUser = data.user;
+                    showLoginMessage('Login successful!', 'success');
+                    setTimeout(() => {
+                        updateUIForLoggedInUser();
+                    }, 1000);
+                } else {
+                    showLoginMessage(data.message || 'Login failed', 'error');
+                }
+            } catch (error) {
+                showLoginMessage('Network error: ' + error.message, 'error');
+            }
+        }
+
+        async function logout() {
+            try {
+                await fetch(BACKEND_URL + "/api/auth/logout", { method: "POST" });
+            } catch (error) {
+                console.error("Logout error:", error);
+            }
+            currentUser = null;
+            showLoginForm();
+        }
+
+        function showLoginForm() {
+            document.getElementById('login-form-container').style.display = 'block';
+            document.getElementById('snapshot-content').style.display = 'none';
+            document.getElementById('login-status-placeholder').innerHTML = '';
+            document.getElementById('user-info-display').innerHTML = '';
+            
+            document.getElementById('login-username').value = '';
+            document.getElementById('login-password').value = '';
+            document.getElementById('login-message').innerHTML = '';
+        }
+
+        function updateUIForLoggedInUser() {
+            document.getElementById('login-form-container').style.display = 'none';
+            document.getElementById('snapshot-content').style.display = 'block';
+            
+            const loginStatusHtml = `
+                <span class="login-status">
+                    <span>👤 ${escapeHtml(currentUser.full_name || currentUser.username)}</span>
+                    <span style="opacity:0.7; font-size:11px;">${escapeHtml(currentUser.department || '')}</span>
+                    <button onclick="logout()" title="Logout">Logout</button>
+                </span>
+            `;
+            document.getElementById('login-status-placeholder').innerHTML = loginStatusHtml;
+            
+            document.getElementById('user-info-display').innerHTML = 
+                `Logged in as: ${escapeHtml(currentUser.full_name || currentUser.username)} (${escapeHtml(currentUser.email || '')})`;
+        }
+
+        function showLoginMessage(message, type) {
+            const messageEl = document.getElementById('login-message');
+            messageEl.textContent = message;
+            messageEl.className = type === 'error' ? 'error-message' : 
+                                 type === 'success' ? 'success-message' : 'login-message';
+        }
+
+        // Snapshot Search Function - updated to handle duplicates with dropdown
+        async function searchVM() {
+            if (!currentUser) {
+                alert("Please login first");
+                showLoginForm();
+                return;
+            }
+            
+            const vm = document.getElementById("vm-name").value.trim();
+            if (!vm) {
+                alert("Please enter a VM name");
+                return;
+            }
+            
+            CURRENT_SEARCHED_VM_NAME = vm;
+            
+            // Clear previous selections and containers
+            document.getElementById("vcenter-selection-container").style.display = 'none';
+            document.getElementById("vm-details-container").style.display = 'none';
+            document.getElementById("result").innerHTML = "<p>Searching...</p>";
+            
+            try {
+                const res = await fetch(
+                    BACKEND_URL + "/api/search?vm=" + encodeURIComponent(vm)
+                );
+                
+                if (res.status === 401) {
+                    alert("Session expired. Please login again.");
+                    showLoginForm();
+                    return;
+                }
+                
+                const data = await res.json();
+
+                if (!res.ok) {
+                    document.getElementById("result").innerHTML =
+                        "<p class='error'>" + (escapeHtml(data.error || "VM not found")) + "</p>";
+                    LAST_SEARCH_RESULTS = [];
+                    return;
+                }
+
+                // Normalize to array
+                const results = Array.isArray(data) ? data : [data];
+                LAST_SEARCH_RESULTS = results;
+
+                if (results.length === 0) {
+                    document.getElementById("result").innerHTML = "<p>No VMs found</p>";
+                    return;
+                }
+
+                // Check for duplicates based on vCenter
+                const uniqueVCenters = [...new Set(results.map(item => item["vCenter"] || ""))].filter(v => v);
+                
+                if (uniqueVCenters.length > 1) {
+                    // Multiple vCenters found - show dropdown
+                    showVCenterSelection(results, vm);
+                } else {
+                    // Single vCenter or single result - show directly
+                    document.getElementById("vcenter-selection-container").style.display = 'none';
+                    if (results.length === 1) {
+                        renderSingleResult(results[0]);
+                    } else {
+                        // Multiple results but same vCenter (unlikely but handle)
+                        renderMultipleResults(results);
+                    }
+                }
+            } catch (err) {
+                document.getElementById("result").innerHTML =
+                    "<p class='error'>Error connecting to backend: " + escapeHtml(err.message) + "</p>";
+                LAST_SEARCH_RESULTS = [];
+            }
+        }
+
+        // Show vCenter selection dropdown for duplicate VMs
+        function showVCenterSelection(results, vmName) {
+            // Get unique vCenters
+            const vcenterMap = new Map();
+            results.forEach(item => {
+                const vcenter = item["vCenter"] || "Unknown";
+                if (!vcenterMap.has(vcenter)) {
+                    vcenterMap.set(vcenter, []);
+                }
+                vcenterMap.get(vcenter).push(item);
+            });
+            
+            // Populate dropdown
+            const selectEl = document.getElementById('vcenter-select');
+            selectEl.innerHTML = '<option value="">-- Choose vCenter --</option>';
+            
+            vcenterMap.forEach((vms, vcenter) => {
+                const option = document.createElement('option');
+                option.value = vcenter;
+                option.textContent = `${vcenter} (${vms.length} VM${vms.length > 1 ? 's' : ''})`;
+                selectEl.appendChild(option);
+            });
+            
+            // Update UI
+            document.getElementById('selected-vm-name-display').textContent = `VM: ${vmName}`;
+            document.getElementById('vcenter-count').textContent = `${vcenterMap.size} vCenter server(s) found`;
+            document.getElementById('vcenter-selection-container').style.display = 'block';
+            document.getElementById('vm-details-container').style.display = 'none';
+            document.getElementById("result").innerHTML = ''; // Clear old results
+            
+            // Store results for later use
+            LAST_SEARCH_RESULTS = results;
+        }
+
+        // Show VM details after vCenter selection
+        function showVMDetailsFromSelection() {
+            const selectEl = document.getElementById('vcenter-select');
+            const selectedVCenter = selectEl.value;
+            
+            if (!selectedVCenter) {
+                document.getElementById('vm-details-container').style.display = 'none';
+                return;
+            }
+            
+            // Find all VMs from selected vCenter
+            const selectedVMs = LAST_SEARCH_RESULTS.filter(
+                item => (item["vCenter"] || "") === selectedVCenter
+            );
+            
+            if (selectedVMs.length === 0) {
+                document.getElementById('vm-details-container').innerHTML = '<p class="error">No VMs found for selected vCenter</p>';
+                document.getElementById('vm-details-container').style.display = 'block';
+                return;
+            }
+            
+            // If multiple VMs in same vCenter (unlikely but handle)
+            if (selectedVMs.length === 1) {
+                renderSingleResult(selectedVMs[0], true);
+            } else {
+                renderMultipleResults(selectedVMs, true);
+            }
+            
+            document.getElementById('vm-details-container').style.display = 'block';
+        }
+
+        // Render helpers - updated to work with both containers
+        function renderSingleResult(item, inDetailsContainer = false) {
+            const container = inDetailsContainer ? 
+                document.getElementById('vm-details-container') : 
+                document.getElementById('result');
+            
+            let html = "<h3>VM Details</h3><table>";
+            html += tableRow("vCenter Name", item["vCenter"] || "");
+            html += tableRow("VM Name", item["VM Name"] || "");
+            html += tableRow("Power State", item["Power State"] || "");
+            html += tableRow("vCPU", item["vCPU"] ?? "");
+            html += tableRow("Memory GB", item["Memory (GB)"] ?? "");
+            html += tableRow("Host Name", item["Host"] || "");
+            html += tableRow("Datastore Name", item["Datastore"] || "");
+            html += tableRow("Datastore Free Space GB", item["Datastore Free (GB)"] ?? "");
+            const allowed = !!item["can_snapshot"];
+            html += tableRow("Snapshot Allowed", allowed ? "<span class='snapshot-status-ok'>Yes</span>" : "<span class='snapshot-status-bad'>No</span>");
+            html += tableRow("Snapshot Reason", item["snapshot_reason"] || "");
+            html += "</table>";
+
+            if (allowed) {
+                html += snapshotActionBlock(item, item["VM Name"] || "");
+            } else {
+                html += "<div style='margin-top:15px;'>" +
+                        "<button disabled title='" + (escapeHtml(item["snapshot_reason"] || "")) + "'>Take Snapshot</button>" +
+                        "</div>";
+            }
+            
+            container.innerHTML = html;
+            CURRENT_SELECTED_VM = item;
+        }
+
+        function renderMultipleResults(results, inDetailsContainer = false) {
+            const container = inDetailsContainer ? 
+                document.getElementById('vm-details-container') : 
+                document.getElementById('result');
+            
+            let html = `<h3>Multiple VMs found in this vCenter (${results.length})</h3>`;
+            html += "<div style='display:flex; flex-direction:column; gap:12px;'>";
+            
+            results.forEach((item, idx) => {
+                const allowed = !!item["can_snapshot"];
+                html += "<div style='border:1px solid #e5e7eb; border-radius:8px; padding:10px; background:#fff; margin-bottom:10px;'>";
+                html += "<div style='display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;'>";
+                html += `<div style='min-width:220px;'><strong>${escapeHtml(item["VM Name"] || "")}</strong><br/><span style='font-size:12px;color:var(--text-muted)'>Host: ${escapeHtml(item["Host"] || "")}</span></div>`;
+                html += `<div>${allowed ? "<span class='snapshot-status-ok'>Snapshot Allowed</span>" : "<span class='snapshot-status-bad'>Snapshot Not Allowed</span>"}</div>`;
+                html += "</div>";
+
+                html += "<table style='margin-top:8px; width:100%;'>";
+                html += smallTableRow("Power State", item["Power State"] || "");
+                html += smallTableRow("vCPU", item["vCPU"] ?? "");
+                html += smallTableRow("Memory GB", item["Memory (GB)"] ?? "");
+                html += smallTableRow("Host Name", item["Host"] || "");
+                html += smallTableRow("Datastore", item["Datastore"] || "");
+                html += smallTableRow("Snapshot Reason", item["snapshot_reason"] || "");
+                html += "</table>";
+
+                if (allowed) {
+                    html += snapshotActionBlock(item, item["VM Name"] || "");
+                } else {
+                    html += "<div style='margin-top:8px;'><button disabled title='" + (escapeHtml(item["snapshot_reason"] || "")) + "'>Take Snapshot</button></div>";
+                }
+
+                html += "</div>";
+            });
+            html += "</div>";
+            container.innerHTML = html;
+        }
+
+        // Helper functions for table rows
+        function tableRow(label, value) {
+            return "<tr><th>" + escapeHtml(label) + "</th><td>" + value + "</td></tr>";
+        }
+        
+        function smallTableRow(label, value) {
+            return "<tr><th style='width:160px;'>" + escapeHtml(label) + "</th><td>" + escapeHtml(value) + "</td></tr>";
+        }
+
+        // Action block for taking snapshot
+        function snapshotActionBlock(item, vmName) {
+            const uniqueId = Date.now() + Math.random().toString(36).substr(2, 9);
+            const descId = "snapshotDesc_" + uniqueId;
+            const ticketId = "ticketNumber_" + uniqueId;
+            const btnId = "takeSnapshotBtn_" + uniqueId;
+            
+            let html = `<div style='margin-top:12px; padding:10px; background:rgba(22, 101, 52, 0.03); border-radius:8px; border:1px solid rgba(22, 101, 52, 0.08);' data-vm-data='${escapeHtml(JSON.stringify(item))}'>`;
+            html += `<p style='margin:0 0 10px 0; font-size:13px; color:var(--primary-dark);'><strong>Authenticated as:</strong> ${escapeHtml(currentUser.full_name || currentUser.username)} (${escapeHtml(currentUser.email || '')})</p>`;
+            html += `<div style='display:flex; flex-wrap:wrap; gap:8px; align-items:center;'>`;
+            html += `<input type='text' id='${descId}' placeholder='Enter snapshot description (optional)' style='flex:1 1 240px; max-width:100%; padding:8px; border:1px solid var(--border-soft); border-radius:6px;' />`;
+            html += `<input type='text' id='${ticketId}' placeholder='Change ticket number (optional)' style='flex:0 0 180px; max-width:100%; padding:8px; border:1px solid var(--border-soft); border-radius:6px;' />`;
+            html += `<button id='${btnId}' onclick='takeSnapshot("${escapeHtml(vmName)}", "${escapeHtml(item["vCenter"] || "")}", "${escapeHtml(item["Host"] || "")}", "${descId}", "${ticketId}")'>Take Snapshot</button>`;
+            html += `</div>`;
+            html += `<p style='font-size:11px; color:var(--text-muted); margin-top:6px;'><strong>Note:</strong> Your user information will be automatically recorded in the snapshot description for audit purposes.</p>`;
+            html += `</div>`;
+            return html;
+        }
+
+        // Updated snapshot function with explicit parameters
+        async function takeSnapshot(vmName, vcenter, host, descId, ticketId) {
+            if (!currentUser) {
+                alert("Please login first");
+                showLoginForm();
+                return;
+            }
+
+            const descriptionInput = document.getElementById(descId);
+            const ticketInput = document.getElementById(ticketId);
+            const description = descriptionInput ? descriptionInput.value.trim() : "";
+            const ticketNumber = ticketInput ? ticketInput.value.trim() : "";
+
+            if (!confirm(`Are you sure you want to take a snapshot of ${vmName} on ${vcenter}?\n\nYour user information will be recorded in the snapshot description.`)) {
+                return;
+            }
+
+            // Disable button while snapshot created
+            const btn = document.getElementById("takeSnapshotBtn_" + descId.split('_')[1]);
+            if (btn) { btn.disabled = true; btn.textContent = "Creating..."; }
+
+            try {
+                const payload = {
+                    vm: vmName,
+                    vcenter: vcenter,
+                    host: host,
+                    description: description,
+                    ticket_number: ticketNumber,
+                    requested_by: currentUser.username || currentUser.email || currentUser.full_name || ''
+                };
+
+                const res = await fetch(BACKEND_URL + "/api/snapshot", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload),
+                });
+
+                if (res.status === 401) {
+                    alert("Session expired. Please login again.");
+                    showLoginForm();
+                    return;
+                }
+
+                const data = await res.json();
+                if (res.ok) {
+                    const successHtml = `
+                        <div style="padding:15px; background:rgba(22, 163, 74, 0.1); border-radius:8px; border:1px solid rgba(22, 163, 74, 0.3); margin-top:10px;">
+                            <p class="success" style="font-size:14px; margin:0 0 10px 0;">✅ Snapshot created successfully!</p>
+                            <p style="margin:5px 0;"><strong>Snapshot Name:</strong> ${escapeHtml(data.snapshot || "")}</p>
+                            <p style="margin:5px 0;"><strong>Audit Information:</strong></p>
+                            <p style="margin:5px 0; font-size:12px; background:rgba(255,255,255,0.5); padding:8px; border-radius:4px;">
+                                ${escapeHtml(data.description || description || "No description")}
+                            </p>
+                            <p style="margin:10px 0 0 0; font-size:11px; color:var(--text-muted);">
+                                User: ${escapeHtml(data.audit_info?.user || currentUser.full_name || currentUser.username || "")} | 
+                                Time: ${escapeHtml(data.audit_info?.timestamp || new Date().toLocaleString())}
+                                ${ticketNumber ? " | Ticket: " + escapeHtml(ticketNumber) : ""}
+                            </p>
+                        </div>`;
+                    
+                    // Append success message to the current container
+                    const container = document.getElementById('vm-details-container');
+                    if (container.style.display === 'block') {
+                        container.innerHTML += successHtml;
+                    } else {
+                        document.getElementById('result').innerHTML += successHtml;
+                    }
+                } else {
+                    const msg = data.error || data.reason || data.status || "Snapshot failed";
+                    alert("Snapshot failed: " + msg);
+                }
+            } catch (err) {
+                alert("Snapshot request failed: " + (err && err.message ? err.message : err));
+                console.error("Snapshot request error:", err);
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = "Take Snapshot"; }
+            }
+        }
+
+        // Theme handling
+        function applyStoredTheme() {
+            const stored = localStorage.getItem("vmportal-theme");
+            const prefersDark =
+                window.matchMedia &&
+                window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+            if (stored === "dark" || (!stored && prefersDark)) {
+                document.body.classList.add("dark");
+            }
+            updateThemeToggleLabel();
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle("dark");
+            const isDark = document.body.classList.contains("dark");
+            localStorage.setItem("vmportal-theme", isDark ? "dark" : "light");
+            updateThemeToggleLabel();
+        }
+
+        function updateThemeToggleLabel() {
+            const isDark = document.body.classList.contains("dark");
+            const textEl = document.getElementById("theme-toggle-text");
+            if (!textEl) return;
+
+            if (isDark) {
+                textEl.textContent = "Light";
+            } else {
+                textEl.textContent = "Dark";
+            }
+        }
+
+        // Initial setup
+        async function initializeApp() {
+            applyStoredTheme();
+            await checkAuth();
+        }
+
+        initializeApp();
+    </script>
+</body>
+</html>

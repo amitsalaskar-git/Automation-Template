@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Datastore Utilization Pattern</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+<style>
+:root{
+  --bg:#0b1220;
+  --card: rgba(255,255,255,0.94);
+  --text:#0f172a;
+  --muted:#475569;
+  --btn:#2563eb;
+  --btn2:#16a34a;
+}
+body.dark-mode{
+  --bg:#020617;
+  --card: rgba(15,23,42,0.96);
+  --text:#e5e7eb;
+  --muted:#9ca3af;
+}
+body{
+  margin:0; min-height:100vh;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: radial-gradient(circle at top, #1f2937 0, var(--bg) 60%, #000 100%);
+  display:flex; align-items:center; justify-content:center;
+  padding:18px; color: var(--text);
+}
+.container{
+  width: min(1100px, 98vw);
+  background: var(--card);
+  border-radius: 16px;
+  box-shadow: 0 18px 50px rgba(0,0,0,0.45);
+  padding: 18px 18px 22px 18px;
+}
+.top{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+h2{ margin:0; font-size: 18px; }
+.subtitle{ margin-top:4px; color: var(--muted); font-size: 12px; }
+.actions{ display:flex; gap:8px; }
+button{
+  border:none; padding:8px 14px; border-radius:10px;
+  cursor:pointer; color:#fff; background: var(--btn);
+}
+button.secondary{ background: var(--btn2); }
+.tabs{ display:flex; gap:8px; margin: 14px 0 10px 0; flex-wrap:wrap; align-items:center; }
+.tab{
+  background: rgba(148,163,184,0.25);
+  color: var(--text);
+  border: 1px solid rgba(148,163,184,0.35);
+}
+.tab.active{ background: var(--btn2); border-color: rgba(22,163,74,0.6); color:#fff; }
+.rangeWrap{ margin-left:auto; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.rangeWrap input{
+  padding:6px 8px; border-radius:10px; border:1px solid rgba(148,163,184,0.6);
+  font-size:12px; width:230px; background: transparent; color: var(--text);
+}
+.chart-wrap{ height: 420px; }
+.kpis{
+  display:grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px,1fr));
+  gap:10px; margin-top: 12px;
+}
+.kpi{
+  background: rgba(148,163,184,0.14);
+  border: 1px solid rgba(148,163,184,0.22);
+  border-radius: 12px; padding: 12px;
+}
+.kpi .label{ font-size: 12px; color: var(--muted); }
+.kpi .value{ font-size: 22px; font-weight: 800; margin-top: 6px; }
+.note{ margin-top:10px; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+
+<body>
+<div class="container">
+  <div class="top">
+    <div>
+      <h2 id="title">Datastore Utilization Pattern</h2>
+      <div class="subtitle" id="subtitle"></div>
+    </div>
+    <div class="actions">
+      <button class="secondary" id="themeBtn" type="button">Dark Mode</button>
+      <button type="button" onclick="window.close()">Close</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-period="week" type="button">Weekwise</button>
+    <button class="tab" data-period="month" type="button">Monthwise</button>
+
+    <div class="rangeWrap">
+      <input id="rangeInput" placeholder="Custom range (select two dates)" />
+      <button class="tab" id="applyRangeBtn" type="button">Apply</button>
+      <button class="tab" id="clearRangeBtn" type="button">Clear</button>
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <canvas id="chart"></canvas>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="label">Latest usage (daily latest)</div>
+      <div class="value" id="kpiLatest">-</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Average (shown)</div>
+      <div class="value" id="kpiAvg">-</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Peak (shown)</div>
+      <div class="value" id="kpiPeak">-</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Points (shown)</div>
+      <div class="value" id="kpiPts">-</div>
+    </div>
+  </div>
+
+  <div class="note">Custom range shows daily points between selected dates.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js/dist/chart.umd.min.js"></script>
+<script>
+const qs = new URLSearchParams(window.location.search);
+const vcenter = qs.get("vcenter") || "";
+const datastore = qs.get("datastore") || "";
+
+document.getElementById("title").textContent = datastore || "Datastore Utilization Pattern";
+document.getElementById("subtitle").textContent = vcenter ? `vCenter: ${vcenter}` : "";
+
+let chart;
+let rangeStart = null;
+let rangeEnd = null;
+
+function setThemeFromStorage(){
+  const stored = localStorage.getItem("ds-dashboard-dark");
+  const isDark = (stored === "1");
+  document.body.classList.toggle("dark-mode", isDark);
+  document.getElementById("themeBtn").textContent = isDark ? "Light Mode" : "Dark Mode";
+}
+setThemeFromStorage();
+
+document.getElementById("themeBtn").onclick = () => {
+  const isDark = document.body.classList.toggle("dark-mode");
+  localStorage.setItem("ds-dashboard-dark", isDark ? "1" : "0");
+  document.getElementById("themeBtn").textContent = isDark ? "Light Mode" : "Dark Mode";
+};
+
+// flatpickr range mode [web:82]
+flatpickr("#rangeInput", {
+  mode: "range",
+  dateFormat: "Y-m-d",
+  onChange: (selectedDates) => {
+    if (selectedDates.length === 2) {
+      rangeStart = selectedDates[0].toISOString().slice(0,10);
+      rangeEnd = selectedDates[1].toISOString().slice(0,10);
+    } else {
+      rangeStart = rangeEnd = null;
+    }
+  }
+});
+
+async function fetchTrend({period=null, start=null, end=null}){
+  const u = new URL("/api/datastore-trends", window.location.origin);
+  u.searchParams.set("vcenter", vcenter);
+  u.searchParams.set("datastore", datastore);
+
+  if (start && end) {
+    u.searchParams.set("start", start);
+    u.searchParams.set("end", end);
+  } else {
+    u.searchParams.set("period", period || "week");
+  }
+
+  const res = await fetch(u.toString());
+  return await res.json(); // {latest, series}
+}
+
+function updateKpis(latest, series){
+  const vals = (series || []).map(p => Number(p.usage || 0));
+  const avg = vals.length ? (vals.reduce((a,b)=>a+b,0)/vals.length) : null;
+  const peak = vals.length ? Math.max(...vals) : null;
+
+  document.getElementById("kpiLatest").textContent = (latest == null) ? "-" : `${Number(latest).toFixed(2)}%`;
+  document.getElementById("kpiAvg").textContent = (avg == null) ? "-" : `${avg.toFixed(2)}%`;
+  document.getElementById("kpiPeak").textContent = (peak == null) ? "-" : `${peak.toFixed(2)}%`;
+  document.getElementById("kpiPts").textContent = String(vals.length || 0);
+}
+
+function renderChart(title, series){
+  const asc = [...(series || [])].reverse(); // oldest->newest
+  const labels = asc.map(p => p.date);
+  const data = asc.map(p => Number(p.usage || 0));
+
+  if (chart) chart.destroy();
+
+  chart = new Chart(document.getElementById("chart"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [{
+        label: "Usage %",
+        data,
+        borderColor: "#7c3aed",
+        backgroundColor: "rgba(124,58,237,0.12)",
+        fill: true,
+        tension: 0.35,
+        pointRadius: 3,
+        pointHoverRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { title: { display: true, text: title }, legend: { display: false } },
+      scales: { y: { beginAtZero: true, max: 100, title: { display: true, text: "Usage %" } } },
+      interaction: { intersect: false, mode: "index" }
+    }
+  });
+}
+
+function setActivePreset(period){
+  document.querySelectorAll(".tab[data-period]").forEach(b => b.classList.remove("active"));
+  const btn = document.querySelector(`.tab[data-period="${period}"]`);
+  if (btn) btn.classList.add("active");
+  document.getElementById("applyRangeBtn").classList.remove("active");
+}
+
+async function loadPreset(period){
+  setActivePreset(period);
+  const payload = await fetchTrend({period});
+  updateKpis(payload.latest, payload.series);
+  renderChart(`${period.toUpperCase()} Trend`, payload.series);
+}
+
+async function loadCustom(){
+  if (!(rangeStart && rangeEnd)) return;
+  document.querySelectorAll(".tab[data-period]").forEach(b => b.classList.remove("active"));
+  document.getElementById("applyRangeBtn").classList.add("active");
+
+  const payload = await fetchTrend({start: rangeStart, end: rangeEnd});
+  updateKpis(payload.latest, payload.series);
+  renderChart(`CUSTOM ${rangeStart} ? ${rangeEnd}`, payload.series);
+}
+
+document.querySelectorAll(".tab[data-period]").forEach(btn => {
+  btn.addEventListener("click", () => loadPreset(btn.dataset.period));
+});
+
+document.getElementById("applyRangeBtn").addEventListener("click", loadCustom);
+document.getElementById("clearRangeBtn").addEventListener("click", () => {
+  rangeStart = rangeEnd = null;
+  document.getElementById("rangeInput").value = "";
+  loadPreset("week");
+});
+
+// default
+loadPreset("week");
+</script>
+</body>
+</html>

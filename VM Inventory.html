@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>VM Inventory Portal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+        /* existing styles unchanged - keep all your original CSS */
+        :root {
+            --primary: #166534;
+            --primary-dark: #14532d;
+            --accent: #2563eb;
+            --accent-dark: #1d4ed8;
+            --bg-soft: #f3f4f6;
+            --border-soft: #d1d5db;
+            --text-main: #111827;
+            --text-muted: #4b5563;
+            --surface: #ffffff;
+            --danger: #b91c1c;
+            --success: #16a34a;
+        }
+
+        body.dark {
+            --primary: #22c55e;
+            --primary-dark: #16a34a;
+            --accent: #60a5fa;
+            --accent-dark: #3b82f6;
+            --bg-soft: #020617;
+            --border-soft: #1f2937;
+            --text-main: #e5e7eb;
+            --text-muted: #9ca3af;
+            --surface: #020617;
+            --danger: #f97373;
+            --success: #4ade80;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-main);
+            background:
+                linear-gradient(rgba(0, 60, 20, 0.55), rgba(0, 60, 20, 0.85)),
+                url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80")
+                    no-repeat center center fixed;
+            background-size: cover;
+        }
+
+        body.dark {
+            background:
+                radial-gradient(circle at top, #0f172a 0, #020617 45%, #000000 100%);
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.97);
+            padding: 24px 28px;
+            border-radius: 18px;
+            box-shadow:
+                0 18px 45px rgba(15, 23, 42, 0.35),
+                0 0 0 1px rgba(148, 163, 184, 0.15);
+            max-width: 1280px;
+            width: 96%;
+            backdrop-filter: blur(10px);
+            color: var(--text-main);
+        }
+
+        body.dark .container {
+            background: rgba(15, 23, 42, 0.96);
+            box-shadow:
+                0 18px 50px rgba(0, 0, 0, 0.75),
+                0 0 0 1px rgba(15, 23, 42, 0.9);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 18px 16px;
+                border-radius: 14px;
+                width: 98%;
+            }
+        }
+
+        h2 {
+            text-align: center;
+            color: var(--primary-dark);
+            margin: 4px 0 16px 0;
+            font-size: 26px;
+            letter-spacing: 0.03em;
+        }
+
+        input[type="text"], select {
+            width: 320px;
+            max-width: 100%;
+            padding: 8px 10px;
+            font-size: 14px;
+            border: 1px solid var(--border-soft);
+            border-radius: 6px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+            background: #f9fafb;
+            color: var(--text-main);
+        }
+
+        body.dark input[type="text"], body.dark select {
+            background: #020617;
+            border-color: #1e293b;
+            color: var(--text-main);
+        }
+
+        input[type="text"]:focus, select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.35);
+            background: #ffffff;
+        }
+
+        body.dark input[type="text"]:focus, body.dark select:focus {
+            background: #020617;
+            box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.65);
+        }
+
+        button {
+            padding: 8px 18px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 999px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: 0.01em;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition:
+                background-color 0.15s ease,
+                box-shadow 0.15s ease,
+                transform 0.05s ease;
+            box-shadow: 0 8px 18px rgba(22, 101, 52, 0.25);
+            white-space: nowrap;
+            margin-bottom: 10px;
+        }
+
+        button:hover:not(:disabled) {
+            background: var(--primary-dark);
+            box-shadow: 0 10px 22px rgba(22, 101, 52, 0.3);
+            transform: translateY(-1px);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+            box-shadow: 0 6px 14px rgba(22, 101, 52, 0.25);
+        }
+
+        button:disabled {
+            background: #4b5563;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .top-bar-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--surface);
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            box-shadow: 0 4px 10px rgba(34, 197, 94, 0.5);
+        }
+
+        body.dark .top-bar-title {
+            box-shadow: 0 4px 14px rgba(22, 163, 74, 0.9);
+        }
+
+        .top-bar-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .top-bar button {
+            background: var(--accent);
+            box-shadow: 0 8px 18px rgba(37, 99, 235, 0.3);
+        }
+
+        .top-bar button:hover:not(:disabled) {
+            background: var(--accent-dark);
+        }
+
+        .theme-toggle-btn {
+            background: transparent;
+            border-radius: 999px;
+            padding: 6px 10px;
+            border: 1px solid rgba(148, 163, 184, 0.7);
+            color: var(--text-muted);
+            box-shadow: none;
+            font-size: 12px;
+            gap: 4px;
+        }
+
+        .theme-toggle-btn:hover {
+            background: rgba(148, 163, 184, 0.12);
+            border-color: rgba(148, 163, 184, 0.9);
+        }
+
+        .tab-buttons {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .tab-buttons button {
+            background: rgba(31, 95, 31, 0.1);
+            margin: 0 4px;
+            border-radius: 999px;
+            color: var(--primary-dark);
+            border: 1px solid transparent;
+            box-shadow: none;
+            padding: 7px 18px;
+        }
+
+        .tab-buttons button:hover:not(:disabled) {
+            background: rgba(31, 95, 31, 0.15);
+            border-color: rgba(22, 163, 74, 0.5);
+        }
+
+        .tab-buttons button:disabled {
+            background: var(--primary);
+            color: #ffffff;
+            cursor: default;
+            border-color: rgba(22, 163, 74, 0.8);
+            box-shadow: 0 6px 16px rgba(22, 163, 74, 0.35);
+        }
+
+        body.dark .tab-buttons button {
+            background: rgba(15, 23, 42, 0.8);
+            border-color: rgba(30, 64, 175, 0.7);
+            color: var(--text-muted);
+        }
+
+        body.dark .tab-buttons button:disabled {
+            background: #1d4ed8;
+            border-color: #3b82f6;
+            box-shadow: 0 6px 18px rgba(37, 99, 235, 0.7);
+            color: #e5e7eb;
+        }
+
+        .section-caption {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .snapshot-card {
+            background-color: #f9fafb;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-top: 10px;
+            border: 1px solid #e5e7eb;
+            box-shadow: inset 0 0 0 1px rgba(243, 244, 246, 0.6);
+        }
+
+        body.dark .snapshot-card {
+            background: radial-gradient(circle at top left, #1e293b 0, #020617 60%);
+            border-color: #1f2937;
+            box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.9);
+        }
+
+        .snapshot-card h3 {
+            margin-top: 0;
+            margin-bottom: 8px;
+            font-size: 16px;
+            color: var(--primary-dark);
+        }
+
+        .table-container {
+            margin-top: 15px;
+            max-height: 450px;
+            overflow: auto;
+            border-radius: 10px;
+            border: 1px solid #e5e7eb;
+            background: linear-gradient(to bottom, #f9fafb, #ffffff);
+        }
+
+        body.dark .table-container {
+            border-color: #111827;
+            background: radial-gradient(circle at top, #020617 0, #020617 40%, #000000 100%);
+        }
+
+        .table-scroll-hint {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-align: right;
+            margin-top: 4px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0;
+            background: var(--surface);
+        }
+
+        th, td {
+            text-align: left;
+            padding: 6px 8px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 12px;
+            white-space: nowrap;
+            color: var(--text-main);
+        }
+
+        body.dark th, body.dark td { border-bottom-color: #111827; }
+
+        th {
+            background: linear-gradient(to bottom, #e3f2e9, #d1fae5);
+            color: var(--primary-dark);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            border-bottom: 1px solid #bfdbfe;
+        }
+
+        body.dark th {
+            background: linear-gradient(to bottom, #0f172a, #020617);
+            border-bottom-color: #1d4ed8;
+            color: #e5e7eb;
+        }
+
+        #inventory-table-vcenter tbody tr:nth-child(even),
+        #inventory-table-vmname tbody tr:nth-child(even) {
+            background-color: #f9fafb;
+        }
+
+        #inventory-table-vcenter tbody tr:hover,
+        #inventory-table-vmname tbody tr:hover {
+            background-color: #eef2ff;
+        }
+
+        body.dark #inventory-table-vcenter tbody tr:nth-child(even),
+        body.dark #inventory-table-vmname tbody tr:nth-child(even) {
+            background-color: rgba(15, 23, 42, 0.9);
+        }
+
+        body.dark #inventory-table-vcenter tbody tr:hover,
+        body.dark #inventory-table-vmname tbody tr:hover {
+            background-color: rgba(30, 64, 175, 0.5);
+        }
+
+        .cell-power-on { color: var(--success); font-weight: 600; }
+        .cell-power-off { color: #6b7280; }
+        body.dark .cell-power-off { color: #9ca3af; }
+
+        .cell-tools-bad { color: var(--danger); font-weight: 600; }
+        .cell-consolidation-yes { color: var(--danger); font-weight: 600; }
+        .cell-consolidation-no { color: var(--success); }
+
+        .success { color: #15803d; font-weight: 600; }
+        body.dark .success { color: #4ade80; }
+
+        .error { color: var(--danger); font-weight: 600; }
+
+        .footer {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-top: 18px;
+            padding-top: 10px;
+            border-top: 1px solid #d1fae5;
+        }
+
+        body.dark .footer { border-top-color: #1e293b; }
+        .footer strong { color: var(--primary-dark); }
+
+        .meta-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 5px;
+            padding: 6px 2px;
+        }
+
+        .vcenter-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            align-items: end;
+            margin-bottom: 15px;
+        }
+
+        .vcenter-group > div {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 300px;
+        }
+
+        .vcenter-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--primary-dark);
+            margin-bottom: 5px;
+            text-align: center;
+        }
+
+        /* NEW STYLES FOR PROGRESS INDICATOR */
+        .progress-container {
+            width: 100%;
+            background-color: #e5e7eb;
+            border-radius: 8px;
+            margin: 10px 0;
+            overflow: hidden;
+            display: none;
+        }
+
+        body.dark .progress-container {
+            background-color: #374151;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            border-radius: 8px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .csv-download-progress {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--surface);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            min-width: 300px;
+            text-align: center;
+            display: none;
+        }
+
+        body.dark .csv-download-progress {
+            background: var(--bg-soft);
+            border: 1px solid var(--border-soft);
+        }
+
+        .csv-progress-bar {
+            width: 100%;
+            height: 10px;
+            background-color: #e5e7eb;
+            border-radius: 5px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+
+        body.dark .csv-progress-bar {
+            background-color: #374151;
+        }
+
+        .csv-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .csv-progress-text {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .csv-progress-count {
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        @media (max-width: 768px) {
+            h2 { font-size: 20px; }
+
+            .top-bar {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .top-bar-title { font-size: 18px; }
+
+            .top-bar-actions {
+                width: 100%;
+                justify-content: space-between;
+                flex-wrap: wrap;
+            }
+
+            .section-caption { font-size: 12px; }
+            .table-container { max-height: 360px; }
+
+            .vcenter-group {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .vcenter-group > div {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <div class="top-bar-title">VM Inventory Portal</div>
+            <div class="top-bar-actions">
+                <button onclick="window.location.href='https://BYDE94187K8.bayer.cnb:5001/'">
+                    ESXi Host Dashboard
+                </button>
+                <button onclick="window.location.href='https://BYDE94187K8.bayer.cnb:5002/'">
+                    Datastore Dashboard
+                </button>
+                <button onclick="window.location.href='https://BYDE94187K8.bayer.cnb:5000/'">
+                    Snapshot Portal
+                </button>
+                <button class="theme-toggle-btn" type="button" onclick="toggleTheme()">
+                    <span id="theme-toggle-text">Dark</span>
+                </button>
+            </div>
+        </div>
+
+        <h2>VM Inventory Portal</h2>
+
+        <div class="tab-buttons">
+            <button id="subtab-vmname" onclick="showInventorySubTab('vmname')" disabled>
+                Search by VM Name
+            </button>
+            <button id="subtab-vcenter" onclick="showInventorySubTab('vcenter')">
+                Browse by vCenter
+            </button>
+        </div>
+
+        <!-- Sub-tab: Search by VM name -->
+        <div id="inventory-subtab-vmname">
+            <p class="section-caption">
+                Search VM inventory by VM name across all vCenters
+            </p>
+            <div style="text-align: center; margin-bottom: 10px;">
+                <input type="text" id="inv-vm-name" placeholder="Enter VM name" />
+                <button onclick="loadInventoryByVMName()">Load Inventory</button>
+            </div>
+            <div id="inv-vm-result" class="snapshot-card"></div>
+        </div>
+
+        <!-- Sub-tab: Browse by vCenter -->
+        <div id="inventory-subtab-vcenter" style="display: none;">
+            <p class="section-caption">
+                Browse VM inventory by selecting a vCenter
+            </p>
+            <div class="vcenter-group">
+                <div>
+                    <label>R&F vCenters</label>
+                    <select id="rf-vcenter-select"></select>
+                </div>
+                <div>
+                    <label>AVS vCenters</label>
+                    <select id="avs-vcenter-select"></select>
+                </div>
+            </div>
+            <div style="text-align: center; margin-bottom: 10px;">
+                <button onclick="loadInventoryByVCenter('rf')">Load R&F Inventory</button>
+                <button onclick="loadInventoryByVCenter('avs')">Load AVS Inventory</button>
+                <button onclick="loadAllVCenters()">Load All vCenters</button>
+            </div>
+            
+            <!-- Progress indicator for All vCenters download -->
+            <div id="progress-all-vcenters" class="progress-container" style="display: none;">
+                <div class="progress-bar"></div>
+            </div>
+            <div id="progress-all-text" class="progress-text"></div>
+            
+            <div id="inv-vc-result" class="snapshot-card"></div>
+        </div>
+
+        <!-- CSV Download Progress Modal -->
+        <div id="csv-download-progress" class="csv-download-progress">
+            <h4>Downloading CSV</h4>
+            <p class="csv-progress-text">Processing inventory data...</p>
+            <div class="csv-progress-bar">
+                <div class="csv-progress-fill"></div>
+            </div>
+            <p class="csv-progress-text">
+                Downloaded: <span class="csv-progress-count">0</span> VMs
+            </p>
+            <button onclick="hideCSVProgress()" style="margin-top: 10px; font-size: 12px;">
+                Cancel
+            </button>
+        </div>
+
+        <div class="footer">
+            Version 2.3 &nbsp;&nbsp; Developed By <strong>Amit Salaskar</strong> &nbsp;&nbsp; | &nbsp;&nbsp; 
+            Public Access - No Authentication Required
+        </div>
+    </div>
+
+    <script>
+        const BACKEND_URL = "https://BYDE94187K8.bayer.cnb:5000";
+        let INVENTORY_VCENTER_DATA = [];
+        let isDownloadingCSV = false;
+
+        // vCenter Servers
+        const RF_VCENTERS = [
+            { name: "brlmr-bcsvvc002.bayer.cnb" },
+            { name: "BY0T3T.bayer.cnb" },
+            { name: "BSGSGPS0935.bayer.cnb" },
+            { name: "BYVCSX.de.bayer.cnb" },
+            { name: "uslmr-bcsvvc002.bayer.cnb" },
+            { name: "delmr-bcsvvc002.bayer.cnb" },
+            { name: "sglmr-bcsvvc002.bayer.cnb" },
+            { name: "BY0TGZ.bayer.cnb" },
+            { name: "byvc6q.bayer.cnb" },
+            { name: "BY0TGY.bayer.cnb" },
+            { name: "beravcprd01.ea.ds.monsanto.com" },
+            { name: "chvavcprd01.na.ds.monsanto.com" },
+            { name: "musavcprd01.na.ds.monsanto.com" },
+            { name: "CAMWVCPRD01.monsanto.com" },
+            { name: "sjcwvcprd01.la.ds.monsanto.com" },
+            { name: "defr6-bcsvvc001.bmsinfra.net" },
+            { name: "usva3-ccpfvc001.bayer.cnb" },
+            { name: "defr6-ccpfvc001.bayer.cnb" },
+            { name: "brsp3-ccpfvc001.bayer.cnb" },
+            { name: "sgsg2-ccpfvc001.bayer.cnb" }
+        ];
+
+        const AVS_VCENTERS = [
+            { name: "vc.622bca6d927a4ad9b.germanywestcentral.avs.azure.com" },
+            { name: "vc.88f6eb326c76439d9f3304.eastus.avs.azure.com" },
+            { name: "vc.7c408bfbf74244f2a.germanywestcentral.avs.azure.com" },
+            { name: "vc.21fe55a8d5e2475eb514f1.eastus.avs.azure.com" },
+            { name: "vc.e903ebc421cf4e888.germanywestcentral.avs.azure.com" },
+            { name: "vc.0fbf0a6056b1420aba757d.eastus.avs.azure.com" },
+            { name: "vc.491288c6651542be9.germanywestcentral.avs.azure.com" },
+            { name: "vc.834cf16758514a0eada6cb.eastus.avs.azure.com" },
+            { name: "vc.b935de22b9ca46eb8.germanywestcentral.avs.azure.com" },
+            { name: "vc.45d6b09aaf094276a.germanywestcentral.avs.azure.com" },
+            { name: "vc.8903bed37ae445418.germanywestcentral.avs.azure.com" },
+            { name: "vc.4c23e4ac737c420fa.germanywestcentral.avs.azure.com" },
+            { name: "vc.0000a27f1d294e5eb.germanywestcentral.avs.azure.com" },
+            { name: "vc.e290d94d63f1477db03209.eastus.avs.azure.com" },
+            { name: "vc.902b5846e3084a5baef07b.eastus.avs.azure.com" },
+            { name: "vc.3e91f884a6774c4ea8de54.eastus.avs.azure.com" },
+            { name: "vc.8b2a26817e4d42808f1bc9.eastus.avs.azure.com" }
+        ];
+
+        // Helper function to escape HTML special characters
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Show/hide sub-tabs
+        function showInventorySubTab(which) {
+            const subVm = document.getElementById("inventory-subtab-vmname");
+            const subVc = document.getElementById("inventory-subtab-vcenter");
+            const btnVm = document.getElementById("subtab-vmname");
+            const btnVc = document.getElementById("subtab-vcenter");
+
+            if (which === "vmname") {
+                subVm.style.display = "block";
+                subVc.style.display = "none";
+                btnVm.disabled = true;
+                btnVc.disabled = false;
+            } else {
+                subVm.style.display = "none";
+                subVc.style.display = "block";
+                btnVm.disabled = false;
+                btnVc.disabled = true;
+            }
+        }
+
+        // Theme handling
+        function applyStoredTheme() {
+            const stored = localStorage.getItem("vmportal-theme");
+            const prefersDark =
+                window.matchMedia &&
+                window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+            if (stored === "dark" || (!stored && prefersDark)) {
+                document.body.classList.add("dark");
+            }
+            updateThemeToggleLabel();
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle("dark");
+            const isDark = document.body.classList.contains("dark");
+            localStorage.setItem("vmportal-theme", isDark ? "dark" : "light");
+            updateThemeToggleLabel();
+        }
+
+        function updateThemeToggleLabel() {
+            const isDark = document.body.classList.contains("dark");
+            const textEl = document.getElementById("theme-toggle-text");
+            if (!textEl) return;
+
+            if (isDark) {
+                textEl.textContent = "Light";
+            } else {
+                textEl.textContent = "Dark";
+            }
+        }
+
+        // Populate vCenter dropdowns WITH "All vCenter" option
+        function populateVCenterDropdowns() {
+            const rfSelect = document.getElementById("rf-vcenter-select");
+            const avsSelect = document.getElementById("avs-vcenter-select");
+
+            // ADDED "All vCenter" option at the top
+            rfSelect.innerHTML = '<option value="">Select R&amp;F vCenter</option>' +
+                                '<option value="ALL">All R&F vCenters</option>';
+            avsSelect.innerHTML = '<option value="">Select AVS vCenter</option>' +
+                                 '<option value="ALL">All AVS vCenters</option>';
+
+            RF_VCENTERS.forEach(vc => {
+                const opt = document.createElement("option");
+                opt.value = vc.name;
+                opt.textContent = vc.name;
+                rfSelect.appendChild(opt);
+            });
+
+            AVS_VCENTERS.forEach(vc => {
+                const opt = document.createElement("option");
+                opt.value = vc.name;
+                opt.textContent = vc.name;
+                avsSelect.appendChild(opt);
+            });
+        }
+
+        // Load inventory by VM name
+        async function loadInventoryByVMName() {
+            const vm = document.getElementById("inv-vm-name").value.trim();
+            if (!vm) {
+                alert("Please enter a VM name");
+                return;
+            }
+            document.getElementById("inv-vm-result").innerHTML = "<p>Loading...</p>";
+            try {
+                const res = await fetch(
+                    BACKEND_URL + "/api/vminventory/by-name?vm=" + encodeURIComponent(vm)
+                );
+                const data = await res.json();
+                if (res.ok && Array.isArray(data)) {
+                    INVENTORY_VCENTER_DATA = data;
+                    renderInventoryTable(data, "inv-vm-result", `Search Results for: ${vm}`);
+                } else {
+                    document.getElementById("inv-vm-result").innerHTML =
+                        "<p class='error'>" + escapeHtml(data.error || "No data") + "</p>";
+                }
+            } catch (err) {
+                document.getElementById("inv-vm-result").innerHTML =
+                    "<p class='error'>Error: " + escapeHtml(err.message) + "</p>";
+            }
+        }
+
+        // Load inventory by vCenter
+        async function loadInventoryByVCenter(type) {
+            let selectedVcenter = "";
+            if (type === "rf") {
+                selectedVcenter = document.getElementById("rf-vcenter-select").value;
+            } else if (type === "avs") {
+                selectedVcenter = document.getElementById("avs-vcenter-select").value;
+            }
+            
+            if (!selectedVcenter) {
+                alert("Please select a vCenter");
+                return;
+            }
+            
+            // Handle "All vCenters" option for each dropdown
+            if (selectedVcenter === "ALL") {
+                await loadAllVCentersOfType(type);
+                return;
+            }
+            
+            document.getElementById("inv-vc-result").innerHTML = "<p>Loading " + escapeHtml(selectedVcenter) + "...</p>";
+            try {
+                const res = await fetch(
+                    BACKEND_URL + "/api/vminventory/by-vcenter?vcenter=" + encodeURIComponent(selectedVcenter)
+                );
+                const data = await res.json();
+                if (res.ok && Array.isArray(data)) {
+                    INVENTORY_VCENTER_DATA = data;
+                    renderInventoryTable(data, "inv-vc-result", selectedVcenter);
+                } else {
+                    document.getElementById("inv-vc-result").innerHTML =
+                        "<p class='error'>" + escapeHtml(data.error || "No data") + "</p>";
+                }
+            } catch (err) {
+                document.getElementById("inv-vc-result").innerHTML =
+                    "<p class='error'>Error: " + escapeHtml(err.message) + "</p>";
+            }
+        }
+
+        // Load all vCenters of a specific type (R&F or AVS)
+        async function loadAllVCentersOfType(type) {
+            const vcList = type === "rf" ? RF_VCENTERS : AVS_VCENTERS;
+            const typeName = type === "rf" ? "R&F" : "AVS";
+            
+            document.getElementById("inv-vc-result").innerHTML = 
+                "<p>Loading all " + typeName + " vCenters (" + vcList.length + " servers)...</p>";
+            
+            // Show progress bar
+            const progressBar = document.getElementById("progress-all-vcenters");
+            const progressText = document.getElementById("progress-all-text");
+            progressBar.style.display = "block";
+            progressText.textContent = "Starting download...";
+            
+            const allData = [];
+            
+            for (let i = 0; i < vcList.length; i++) {
+                const vc = vcList[i];
+                
+                // Update progress
+                const progressPercent = Math.round((i / vcList.length) * 100);
+                progressBar.querySelector('.progress-bar').style.width = progressPercent + "%";
+                progressText.textContent = `Downloading from ${vc.name} (${i+1}/${vcList.length})`;
+                
+                try {
+                    const res = await fetch(
+                        BACKEND_URL + "/api/vminventory/by-vcenter?vcenter=" + encodeURIComponent(vc.name)
+                    );
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (Array.isArray(data)) {
+                            allData.push(...data);
+                        }
+                    } else {
+                        console.error("Failed to load " + vc.name + ": " + res.status);
+                    }
+                } catch (err) {
+                    console.error("Failed to load " + vc.name + ":", err);
+                }
+            }
+            
+            // Complete progress
+            progressBar.querySelector('.progress-bar').style.width = "100%";
+            progressText.textContent = `Download complete! Loaded ${allData.length} VMs from ${vcList.length} vCenters`;
+            
+            INVENTORY_VCENTER_DATA = allData;
+            renderInventoryTable(allData, "inv-vc-result", `All ${typeName} vCenters (${vcList.length} servers)`);
+            
+            // Hide progress after a few seconds
+            setTimeout(() => {
+                progressBar.style.display = "none";
+                progressText.textContent = "";
+            }, 3000);
+        }
+
+        // Load all vCenters (both R&F and AVS)
+        async function loadAllVCenters() {
+            document.getElementById("inv-vc-result").innerHTML = 
+                "<p>Loading all vCenters (" + (RF_VCENTERS.length + AVS_VCENTERS.length) + " servers)...</p>";
+            
+            // Show progress bar
+            const progressBar = document.getElementById("progress-all-vcenters");
+            const progressText = document.getElementById("progress-all-text");
+            progressBar.style.display = "block";
+            progressText.textContent = "Starting download...";
+            
+            const allData = [];
+            const allVCs = [...RF_VCENTERS, ...AVS_VCENTERS];
+            
+            for (let i = 0; i < allVCs.length; i++) {
+                const vc = allVCs[i];
+                
+                // Update progress
+                const progressPercent = Math.round((i / allVCs.length) * 100);
+                progressBar.querySelector('.progress-bar').style.width = progressPercent + "%";
+                progressText.textContent = `Downloading from ${vc.name} (${i+1}/${allVCs.length})`;
+                
+                try {
+                    const res = await fetch(
+                        BACKEND_URL + "/api/vminventory/by-vcenter?vcenter=" + encodeURIComponent(vc.name)
+                    );
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (Array.isArray(data)) {
+                            allData.push(...data);
+                        }
+                    } else {
+                        console.error("Failed to load " + vc.name + ": " + res.status);
+                    }
+                } catch (err) {
+                    console.error("Failed to load " + vc.name + ":", err);
+                }
+            }
+            
+            // Complete progress
+            progressBar.querySelector('.progress-bar').style.width = "100%";
+            progressText.textContent = `Download complete! Loaded ${allData.length} VMs from ${allVCs.length} vCenters`;
+            
+            INVENTORY_VCENTER_DATA = allData;
+            renderInventoryTable(allData, "inv-vc-result", "All vCenters");
+            
+            // Hide progress after a few seconds
+            setTimeout(() => {
+                progressBar.style.display = "none";
+                progressText.textContent = "";
+            }, 3000);
+        }
+
+        // Helper called from button: reads data-title (encoded) and invokes download
+        function downloadCSVWithProgressFromButton(btn) {
+            if (!btn || !btn.dataset) {
+                downloadCSVWithProgress("inventory");
+                return;
+            }
+            const title = btn.dataset.title ? decodeURIComponent(btn.dataset.title) : "inventory";
+            downloadCSVWithProgress(title);
+        }
+
+        // Render inventory table with correct column order
+        function renderInventoryTable(data, targetId, title = "") {
+            if (!data || data.length === 0) {
+                document.getElementById(targetId).innerHTML = "<p>No VMs found</p>";
+                return;
+            }
+            
+            let html = "<h3>" + escapeHtml(title || "VM Inventory") + " (" + data.length + " VMs)</h3>";
+            
+            // Add CSV download button: store title encoded in data-title to avoid HTML entity issues
+            const safeTitleForAttr = encodeURIComponent(title || "inventory");
+            html += `<div style="text-align: right; margin-bottom: 10px;">
+                <button class="download-csv-btn" data-title="${safeTitleForAttr}" onclick="downloadCSVWithProgressFromButton(this)" style="font-size: 11px; padding: 4px 10px; background: var(--accent);">
+                    📥 Download CSV
+                </button>
+            </div>`;
+            
+            // Define the EXACT column order you want with display names
+            const columns = [
+                { key: "vCenterName", label: "vCenter Name" },
+                { key: "ClusterName", label: "Cluster Name" },
+                { key: "VMHost", label: "VM Host" },
+                { key: "VMName", label: "VM Name" },
+                { key: "Datastore", label: "Datastore" },
+                { key: "PowerState", label: "Power State" },
+                { key: "UsedSpaceGB", label: "Used Space GB" },
+                { key: "ProvisionedSpaceGB", label: "Provisioned Space GB" },
+                { key: "GuestOS", label: "Guest OS" },
+                { key: "ConfiguredOS", label: "Configured OS" },
+                { key: "IP", label: "IP" },
+                { key: "Mac", label: "Mac" },
+                { key: "NICName", label: "NIC Name" },
+                { key: "NumCpu", label: "Num CPU" },
+                { key: "CoresPerSocket", label: "Cores Per Socket" },
+                { key: "MemoryGB", label: "Memory GB" },
+                { key: "MemoryHotAddEnabled", label: "Memory Hot Add Enabled" },
+                { key: "CpuHotAddEnabled", label: "CPU Hot Add Enabled" },
+                { key: "CpuHotRemoveEnabled", label: "CPU Hot Remove Enabled" },
+                { key: "HardwareVersion", label: "Hardware Version" },
+                { key: "ToolsStatus", label: "Tools Status" },
+                { key: "VMwareToolsVersion", label: "VMware Tools Version" },
+                { key: "NeedsConsolidation", label: "Needs Consolidation" },
+                { key: "VMConfigFile", label: "VM Config File" },
+                { key: "Notes", label: "Notes" },
+                { key: "DNSName", label: "DNS Name" },
+                { key: "LastPowerOnDate", label: "Last Power On Date" },
+                { key: "vInfoSMBIOSUUID", label: "SMBIOS UUID" },
+                { key: "vInfoInstanceUUID", label: "Instance UUID" },
+                { key: "vPortVLAN", label: "Port VLAN" },
+                { key: "vNetworkNic", label: "Network NIC" },
+                { key: "vNetworkAdapter", label: "Network Adapter" },
+                { key: "vNetworkName", label: "Network Name" },
+                { key: "vNetworkSwitch", label: "Network Switch" }
+            ];
+            
+            html += "<div class='table-container'><table id='inventory-table-" + targetId + "'><thead><tr>";
+            
+            // Add table headers
+            columns.forEach(col => {
+                html += "<th>" + escapeHtml(col.label) + "</th>";
+            });
+            html += "</tr></thead><tbody>";
+            
+            // Add table rows
+            data.forEach(row => {
+                html += "<tr>";
+                columns.forEach(col => {
+                    let val = row[col.key];
+                    if (val === null || val === undefined) val = "";
+                    let cellClass = "";
+                    if (col.key === "PowerState") {
+                        cellClass = val === "poweredOn" ? "cell-power-on" : "cell-power-off";
+                    } else if (col.key === "ToolsStatus" && (val + "").toLowerCase().includes("not")) {
+                        cellClass = "cell-tools-bad";
+                    } else if (col.key === "NeedsConsolidation") {
+                        cellClass = val === true ? "cell-consolidation-yes" : "cell-consolidation-no";
+                    }
+                    html += "<td class='" + cellClass + "'>" + escapeHtml(val) + "</td>";
+                });
+                html += "</tr>";
+            });
+            
+            html += "</tbody></table></div>";
+            html += "<div class='table-scroll-hint'>Scroll horizontally to see all columns</div>";
+            document.getElementById(targetId).innerHTML = html;
+        }
+
+        // CSV Download function with progress indicator - use Blob to avoid data: URI limits
+        function downloadCSVWithProgress(title = "inventory") {
+            if (!INVENTORY_VCENTER_DATA || INVENTORY_VCENTER_DATA.length === 0) {
+                alert("No data to download");
+                return;
+            }
+            
+            if (isDownloadingCSV) {
+                alert("CSV download is already in progress");
+                return;
+            }
+            
+            showCSVProgress();
+            isDownloadingCSV = true;
+            
+            // Define the EXACT column order you want (must match backend)
+            const columnsInOrder = [
+                "vCenterName",
+                "ClusterName",
+                "VMHost",
+                "VMName",
+                "Datastore",
+                "PowerState",
+                "UsedSpaceGB",
+                "ProvisionedSpaceGB",
+                "GuestOS",
+                "ConfiguredOS",
+                "IP",
+                "Mac",
+                "NICName",
+                "NumCpu",
+                "CoresPerSocket",
+                "MemoryGB",
+                "MemoryHotAddEnabled",
+                "CpuHotAddEnabled",
+                "CpuHotRemoveEnabled",
+                "HardwareVersion",
+                "ToolsStatus",
+                "VMwareToolsVersion",
+                "NeedsConsolidation",
+                "VMConfigFile",
+                "Notes",
+                "DNSName",
+                "LastPowerOnDate",
+                "vInfoSMBIOSUUID",
+                "vInfoInstanceUUID",
+                "vPortVLAN",
+                "vNetworkNic",
+                "vNetworkAdapter",
+                "vNetworkName",
+                "vNetworkSwitch"
+            ];
+            
+            const totalVMs = INVENTORY_VCENTER_DATA.length;
+            let processedVMs = 0;
+            
+            // Build csvContent as plain text (no data: prefix)
+            let csvContent = "";
+            
+            // Add header with nice display names
+            const displayNames = {
+                "vCenterName": "vCenter Name",
+                "ClusterName": "Cluster Name",
+                "VMHost": "VM Host",
+                "VMName": "VM Name",
+                "Datastore": "Datastore",
+                "PowerState": "Power State",
+                "UsedSpaceGB": "Used Space GB",
+                "ProvisionedSpaceGB": "Provisioned Space GB",
+                "GuestOS": "Guest OS",
+                "ConfiguredOS": "Configured OS",
+                "IP": "IP",
+                "Mac": "Mac",
+                "NICName": "NIC Name",
+                "NumCpu": "Num CPU",
+                "CoresPerSocket": "Cores Per Socket",
+                "MemoryGB": "Memory GB",
+                "MemoryHotAddEnabled": "Memory Hot Add Enabled",
+                "CpuHotAddEnabled": "CPU Hot Add Enabled",
+                "CpuHotRemoveEnabled": "CPU Hot Remove Enabled",
+                "HardwareVersion": "Hardware Version",
+                "ToolsStatus": "Tools Status",
+                "VMwareToolsVersion": "VMware Tools Version",
+                "NeedsConsolidation": "Needs Consolidation",
+                "VMConfigFile": "VM Config File",
+                "Notes": "Notes",
+                "DNSName": "DNS Name",
+                "LastPowerOnDate": "Last Power On Date",
+                "vInfoSMBIOSUUID": "SMBIOS UUID",
+                "vInfoInstanceUUID": "Instance UUID",
+                "vPortVLAN": "Port VLAN",
+                "vNetworkNic": "Network NIC",
+                "vNetworkAdapter": "Network Adapter",
+                "vNetworkName": "Network Name",
+                "vNetworkSwitch": "Network Switch"
+            };
+            
+            csvContent += columnsInOrder.map(key => `"${(displayNames[key] || key).replace(/"/g, '""')}"`).join(",") + "\n";
+            
+            // Process data in chunks to show progress
+            const chunkSize = Math.max(1, Math.floor(totalVMs / 100));
+            
+            function processChunk(startIndex) {
+                const endIndex = Math.min(startIndex + chunkSize, totalVMs);
+                
+                for (let i = startIndex; i < endIndex; i++) {
+                    const row = INVENTORY_VCENTER_DATA[i];
+                    const rowData = columnsInOrder.map(col => {
+                        let val = row[col];
+                        if (val === null || val === undefined) val = "";
+                        return `"${String(val).replace(/"/g, '""')}"`;
+                    });
+                    csvContent += rowData.join(",") + "\n";
+                    processedVMs++;
+                }
+                
+                // Update progress
+                const progressPercent = Math.round((processedVMs / totalVMs) * 100);
+                document.querySelector('.csv-progress-fill').style.width = progressPercent + "%";
+                document.querySelector('.csv-progress-count').textContent = processedVMs;
+                
+                if (processedVMs < totalVMs) {
+                    // Process next chunk on next tick to keep UI responsive
+                    setTimeout(() => processChunk(endIndex), 0);
+                } else {
+                    // Download complete using Blob
+                    completeCSVDownload(csvContent, title);
+                }
+            }
+            
+            // Start processing
+            processChunk(0);
+        }
+
+        // Use Blob + object URL for robust download
+        function completeCSVDownload(csvContent, title) {
+            try {
+                const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                const safeTitle = (title || "inventory").replace(/&amp;|[^a-z0-9]/gi, '_').toLowerCase();
+                const filename = `vm_inventory_${safeTitle}_${new Date().toISOString().split('T')[0]}.csv`;
+
+                link.setAttribute("href", url);
+                link.setAttribute("download", filename);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                // revoke the object URL after a small delay to ensure download started
+                setTimeout(() => URL.revokeObjectURL(url), 15000);
+
+                document.querySelector('.csv-progress-text').textContent = "Download complete!";
+            } catch (e) {
+                console.error("CSV download failed:", e);
+                alert("CSV download failed: " + (e && e.message ? e.message : "unknown error"));
+            } finally {
+                setTimeout(() => {
+                    hideCSVProgress();
+                    isDownloadingCSV = false;
+                }, 1500);
+            }
+        }
+
+        function showCSVProgress() {
+            document.getElementById('csv-download-progress').style.display = 'block';
+            document.querySelector('.csv-progress-fill').style.width = '0%';
+            document.querySelector('.csv-progress-count').textContent = '0';
+            document.querySelector('.csv-progress-text').textContent = 'Processing inventory data...';
+        }
+
+        function hideCSVProgress() {
+            document.getElementById('csv-download-progress').style.display = 'none';
+            isDownloadingCSV = false;
+        }
+
+        // Simple CSV download (without progress) - now using Blob as well
+        function downloadCSV(title = "inventory") {
+            if (!INVENTORY_VCENTER_DATA || INVENTORY_VCENTER_DATA.length === 0) {
+                alert("No data to download");
+                return;
+            }
+            
+            // Define the EXACT column order you want
+            const columnsInOrder = [
+                "vCenterName",
+                "ClusterName",
+                "VMHost",
+                "VMName",
+                "Datastore",
+                "PowerState",
+                "UsedSpaceGB",
+                "ProvisionedSpaceGB",
+                "GuestOS",
+                "ConfiguredOS",
+                "IP",
+                "Mac",
+                "NICName",
+                "NumCpu",
+                "CoresPerSocket",
+                "MemoryGB",
+                "MemoryHotAddEnabled",
+                "CpuHotAddEnabled",
+                "CpuHotRemoveEnabled",
+                "HardwareVersion",
+                "ToolsStatus",
+                "VMwareToolsVersion",
+                "NeedsConsolidation",
+                "VMConfigFile",
+                "Notes",
+                "DNSName",
+                "LastPowerOnDate",
+                "vInfoSMBIOSUUID",
+                "vInfoInstanceUUID",
+                "vPortVLAN",
+                "vNetworkNic",
+                "vNetworkAdapter",
+                "vNetworkName",
+                "vNetworkSwitch"
+            ];
+            
+            let csvContent = "";
+            
+            // Add header
+            csvContent += columnsInOrder.map(col => `"${col}"`).join(",") + "\n";
+            
+            // Add data rows
+            INVENTORY_VCENTER_DATA.forEach(row => {
+                const rowData = columnsInOrder.map(col => {
+                    let val = row[col];
+                    if (val === null || val === undefined) val = "";
+                    return `"${String(val).replace(/"/g, '""')}"`;
+                });
+                csvContent += rowData.join(",") + "\n";
+            });
+            
+            // download via Blob
+            completeCSVDownload(csvContent, title);
+        }
+
+        // Initial setup
+        function initializeApp() {
+            applyStoredTheme();
+            populateVCenterDropdowns();
+            showInventorySubTab("vmname");
+        }
+
+        // Start the app
+        initializeApp();
+    </script>
+</body>
+</html>

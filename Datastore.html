@@ -1,0 +1,769 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Datastore Dashboard Portal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --bg-gradient: linear-gradient(rgba(0,60,20,0.45), rgba(0,60,20,0.45));
+  --bg-image: url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80");
+  --container-bg: rgba(255,255,255,0.95);
+  --text-color: #0f172a;
+  --kpi-bg: #f3f4f6;
+  --kpi-text-color: #111827;
+  --kpi-color: #475569;
+  --header-bg: #eaf5ea;
+  --header-color: #065f46;
+  --row-hover: #eef2ff;
+  --row-even: #f9fafb;
+  --btn-bg: #2563eb;
+  --btn-hover: #1d4ed8;
+  --filter-btn-bg: #16a34a;
+  --filter-btn-hover: #2563eb;
+  --sticky-bg: inherit;
+}
+body.dark-mode {
+  --bg-gradient: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6));
+  --bg-image: url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80");
+  --container-bg: rgba(20,20,20,0.95);
+  --text-color: #e5e7eb;
+  --kpi-bg: #1f2937;
+  --kpi-text-color: #f9fafc;
+  --kpi-color: #cbd5e1;
+  --header-bg: #1f2937;
+  --header-color: #f8fafc;
+  --row-hover: #374151;
+  --row-even: #1f2937;
+  --btn-bg: #3b82f6;
+  --btn-hover: #2563eb;
+  --filter-btn-bg: #22c55e;
+  --filter-btn-hover: #3b82f6;
+  --sticky-bg: inherit;
+}
+body {
+  font-family: "Segoe UI", Tahoma, sans-serif;
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg-gradient), var(--bg-image) no-repeat center center fixed;
+  background-size: cover;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--text-color);
+}
+.container {
+  background: var(--container-bg);
+  padding: 30px 40px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.3);
+  width: 95%;
+  max-width: 1700px;
+}
+.top-bar { display:flex; justify-content:space-between; align-items:center; flex-wrap: wrap; }
+.top-bar-title { font-size:22px; font-weight:700; color:var(--text-color); }
+.top-bar button {
+  margin-left: 8px; padding: 8px 18px; border-radius: 6px; border: none;
+  background: var(--btn-bg); color: #fff; cursor: pointer;
+}
+.top-bar button:hover { background: var(--btn-hover); }
+.tabs {
+  margin-top: 20px;
+  display: flex;
+  gap: 10px;
+  border-bottom: 2px solid #ccc;
+}
+.tab-btn {
+  padding: 10px 20px;
+  border: none;
+  background: none;
+  font-weight: 600;
+  color: var(--text-color);
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+}
+.tab-btn.active {
+  border-bottom-color: #2563eb;
+  color: #2563eb;
+}
+#avsRegionFilter { display: none; }
+body.avs-active #avsRegionFilter { display: inline-block; }
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 15px;
+  margin: 20px 0;
+}
+.kpi { background: var(--kpi-bg); border-radius: 12px; padding: 18px; box-shadow: 0 4px 10px rgba(0,0,0,.08); }
+.kpi h4 { margin:0; font-size:13px; color:var(--kpi-color); }
+.kpi span { font-size:26px; font-weight:700; color:var(--kpi-text-color); }
+.filter-bar { text-align:center; margin-bottom:12px; }
+input, select { padding:8px; width:180px; border-radius:6px; border:1px solid #ccc; margin-right:10px; }
+button.filter-btn {
+  padding: 8px 18px; border-radius: 6px; background: var(--filter-btn-bg);
+  color: white; border: none; cursor: pointer;
+}
+button.filter-btn:hover { background: var(--filter-btn-hover); }
+.table-container { max-height: 460px; overflow:auto; border-radius:10px; }
+table { width:100%; border-collapse: collapse; }
+th, td { padding:8px 6px; font-size:12px; border-bottom:1px solid #e5e7eb; }
+th { background: var(--header-bg); color: var(--header-color); position: sticky; top: 0; z-index: 2; }
+tbody tr:nth-child(even) { background: var(--row-even); }
+tbody tr:hover { background: var(--row-hover); }
+tr.high-row { border-left: 4px solid #dc2626; }
+.sticky { position: sticky; left: 0; background: var(--sticky-bg); z-index: 3; }
+.capacity-bar { width: 100%; height: 8px; background: #e5e7eb; border-radius: 5px; }
+.used-low { background: #16a34a; height: 8px; }
+.used-medium { background: #f59e0b; height: 8px; }
+.used-high { background: #dc2626; height: 8px; }
+.badge { padding: 3px 10px; border-radius: 999px; font-size: 11px; color: #fff; }
+.high { background: #dc2626; }
+.medium { background: #f59e0b; }
+.low { background: #16a34a; }
+.loading { text-align: center; padding: 40px; font-weight: 600; }
+.trend-link { color: #7c3aed; cursor: pointer; text-decoration: underline; }
+body.dark-mode .trend-link { color: #c084fc; }
+.region-badge { padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+.germany { background: #3b82f6; color: white; }
+.eastus { background: #10b981; color: white; }
+
+/* === Cluster name badge shown next to the Datastore === */
+.cluster-badge {
+  background: #0ea5e9;         /* cyan-blue */
+  color: #fff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 6px;
+  white-space: nowrap;
+}
+
+.sddc-alias { background: #8b5cf6; color: white; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: 500; }
+.subscription { background: #f59e0b; color: white; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 500; white-space: nowrap; }
+
+/* Header dropdown filter styles */
+.header-dropdown-filter {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 2px 4px;
+  font-size: 11px;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+  background: white;
+}
+.header-title {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+th.dropdown-header {
+  padding: 4px 6px !important;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+  <div class="top-bar">
+    <div class="top-bar-title">Datastore Dashboard Portal</div>
+    <div>
+      <button onclick="location.href='https://byde94187k8.bayer.cnb:5000/'">VM Portal</button>
+      <button onclick="location.href='https://byde94187k8.bayer.cnb:5001/'">ESXi Dashboard</button>
+      <button id="darkModeBtn">Dark Mode</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tabRF">R&F vCenter Datastore</button>
+    <button class="tab-btn" id="tabAVS">AVS vCenter Datastore</button>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><h4>Total Datastores</h4><span id="kpiTotal">0</span></div>
+    <div class="kpi"><h4>Critical (≥90%)</h4><span id="kpiCritical">0</span></div>
+    <div class="kpi"><h4>Avg Utilization</h4><span id="kpiAvg">0%</span></div>
+    <div class="kpi"><h4>Total Capacity (GB)</h4><span id="kpiCap">0</span></div>
+  </div>
+
+  <div class="filter-bar">
+    <input id="filterInput" placeholder="Filter datastore / vCenter">
+    <select id="usageFilter">
+      <option value="">All</option>
+      <option value="70">≥ 70%</option>
+      <option value="80">≥ 80%</option>
+      <option value="90">≥ 90%</option>
+    </select>
+    <select id="avsRegionFilter">
+      <option value="">All AVS Regions</option>
+      <option value="germanywestcentral">Germany West Central VC</option>
+      <option value="eastus">East US VC</option>
+    </select>
+    <button class="filter-btn" onclick="loadData()">Refresh</button>
+    <button class="filter-btn" onclick="downloadCSV()">Download CSV</button>
+    <button class="filter-btn" onclick="clearAllFilters()">Clear All Filters</button>
+  </div>
+
+  <div class="table-container">
+    <table id="dsTable">
+      <thead id="dsHead"></thead>
+      <tbody id="dsBody">
+        <tr><td class="loading">Loading datastores...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const tabRF = document.getElementById('tabRF');
+const tabAVS = document.getElementById('tabAVS');
+const filterInput = document.getElementById('filterInput');
+const usageFilter = document.getElementById('usageFilter');
+const avsRegionFilter = document.getElementById('avsRegionFilter');
+const darkModeBtn = document.getElementById('darkModeBtn');
+const dsHead = document.getElementById('dsHead');
+const dsBody = document.getElementById('dsBody');
+const dsTable = document.getElementById('dsTable');
+
+let cached = [];
+let currentTab = "RF";
+let showRegion = false;
+let showAvsMeta = false;
+
+// HARDCODED AVS vCenter → SDDCAlias + Subscription mapping
+const avsMeta = {
+  "vc.e290d94d63f1477db03209.eastus.avs.azure.com": { alias: "US-E-SA4-01", subscription: "CCP-BAPU-US-20250221085836" },
+  "vc.8b2a26817e4d42808f1bc9.eastus.avs.azure.com": { alias: "US-E-SA4-02", subscription: "CCP-BAPU-US-20250221085821" },
+  "vc.3e91f884a6774c4ea8de54.eastus.avs.azure.com": { alias: "US-E-SA2-01", subscription: "CCP-BAPU-US-20250221085809" },
+  "vc.902b5846e3084a5baef07b.eastus.avs.azure.com": { alias: "US-E-SA2-01-DR", subscription: "CCP-BAPU-US-20250221085608" },
+  "vc.0fbf0a6056b1420aba757d.eastus.avs.azure.com": { alias: "US-Pro-SA4", subscription: "CCP-BAPP-US-20250227123726" },
+  "vc.834cf16758514a0eada6cb.eastus.avs.azure.com": { alias: "US-Sec-SA4", subscription: "CCP-BAPS-US-20250227123733" },
+  "vc.88f6eb326c76439d9f3304.eastus.avs.azure.com": { alias: "US-Con-SA4", subscription: "CCP-BAPC-US-20250227123740" },
+  "vc.21fe55a8d5e2475eb514f1.eastus.avs.azure.com": { alias: "US-DMZ-SA4", subscription: "CCP-BAPD-US-20250227105345" },
+  "vc.8903bed37ae445418.germanywestcentral.avs.azure.com": { alias: "DE-E-SA4-01", subscription: "CCP-BAPU-DE-20250214074914" },
+  "vc.0000a27f1d294e5eb.germanywestcentral.avs.azure.com": { alias: "DE-E-SA4-02", subscription: "CCP-BAPU-DE-20250214074914" },
+  "vc.b935de22b9ca46eb8.germanywestcentral.avs.azure.com": { alias: "DE-E-SA4-03", subscription: "CCP-BAPU-DE-20250221101427" },
+  "vc.4c23e4ac737c420fa.germanywestcentral.avs.azure.com": { alias: "DE-E-SA2-01", subscription: "CCP-BAPU-DE-20250221101038" },
+  "vc.45d6b09aaf094276a.germanywestcentral.avs.azure.com": { alias: "DE-E-SA2-01-DR", subscription: "CCP-BAPU-DE-20250221084115" },
+  "vc.e903ebc421cf4e888.germanywestcentral.avs.azure.com": { alias: "DE-Pro-SA4", subscription: "CCP-BAPP-DE-20250226133954" },
+  "vc.491288c6651542be9.germanywestcentral.avs.azure.com": { alias: "DE-Sec-SA4", subscription: "CCP-BAPS-DE-20250303074346" },
+  "vc.622bca6d927a4ad9b.germanywestcentral.avs.azure.com": { alias: "DE-Con-SA4", subscription: "CCP-BAPC-DE-20250227124249" },
+  "vc.7c408bfbf74244f2a.germanywestcentral.avs.azure.com": { alias: "DE-DMZ-SA4", subscription: "CCP-BAPD-DE-20250227123944" }
+};
+
+function getRegionKey(vcenterName) {
+  const lower = (vcenterName || "").toLowerCase();
+  if (lower.includes('germanywestcentral')) return 'germanywestcentral';
+  if (lower.includes('eastus')) return 'eastus';
+  return '';
+}
+function getRegionDisplay(vcenterName) {
+  const key = getRegionKey(vcenterName);
+  if (key === 'germanywestcentral') return 'Germany West Central VC';
+  if (key === 'eastus') return 'East US VC';
+  return '';
+}
+function getAvsMeta(vcenterName) {
+  return avsMeta[vcenterName] || { alias: "", subscription: "" };
+}
+
+function isActiveClusterDatastore(row) {
+  const clusters = row.Clusters || [];
+  if (clusters.length === 0) return false;
+  return clusters.some(cluster =>
+    cluster && (cluster.HostCount > 0 || cluster.ClusterName)
+  ) && parseFloat(row.DiskUsedGB) > 0;
+}
+
+function badge(p){
+  if(p >= 90) return '<span class="badge high">High</span>';
+  if(p >= 80) return '<span class="badge medium">Medium</span>';
+  return '<span class="badge low">Normal</span>';
+}
+function barClass(p){
+  if(p >= 90) return "used-high";
+  if(p >= 80) return "used-medium";
+  return "used-low";
+}
+
+/* ========= Robust cluster resolver ========= */
+function getAllClusterNames(row) {
+  return (row.Clusters || [])
+    .map(c => c && c.ClusterName)
+    .filter(Boolean);
+}
+
+/**
+ * Resolve the best cluster for a datastore row:
+ * Priority:
+ *  1) Direct membership (if cluster provides datastore lists)
+ *  2) Closest metrics (Total/Used Storage + HostCount)
+ *  3) Fallback: highest HostCount (or first)
+ */
+function getPrimaryClusterName(row) {
+  const clusters = row.Clusters || [];
+  const dsName = (row.DataStoreName || "").trim();
+  if (!clusters.length) return "";
+
+  // --- 1) DIRECT MEMBERSHIP mapping
+  for (const c of clusters) {
+    if (!c) continue;
+
+    let names = [];
+
+    // Arrays of strings
+    if (Array.isArray(c.DatastoreNames)) names = names.concat(c.DatastoreNames);
+    if (Array.isArray(c.DataStores))     names = names.concat(c.DataStores);
+    if (Array.isArray(c.Datastores))     names = names.concat(c.Datastores);
+
+    // Arrays of objects with a name field
+    const objectArrays = [c.DataStores, c.Datastores, c.DatastoreList, c.Stores];
+    objectArrays.forEach(arr => {
+      if (Array.isArray(arr)) {
+        arr.forEach(x => {
+          const nm = x?.Name || x?.DataStoreName || x?.DatastoreName || x?.name;
+          if (nm) names.push(nm);
+        });
+      }
+    });
+
+    const match = names.some(n => String(n).toLowerCase() === dsName.toLowerCase());
+    if (match && c.ClusterName) return c.ClusterName;
+  }
+
+  // --- 2) METRIC SIMILARITY (capacity/used/hosts proximity)
+  const dsCap = Number(row.DiskCapacityGB);
+  const dsUsed = Number(row.DiskUsedGB);
+  const dsHost = Number(row.HostCount);
+
+  let best = null;
+  let bestScore = Number.POSITIVE_INFINITY;
+
+  clusters.forEach(c => {
+    const cap = Number(c?.TotalStorage_GB ?? c?.TotalStorage ?? c?.StorageGB ?? NaN);
+    const used = Number(c?.UsedStorage_GB ?? NaN);
+    const hosts = Number(c?.HostCount ?? NaN);
+
+    let score = 0;
+    let weight = 0;
+
+    // Compare capacity (normalized % difference)
+    if (!Number.isNaN(cap) && !Number.isNaN(dsCap) && dsCap > 0) {
+      const capPctDiff = Math.abs(cap - dsCap) / dsCap; // 0.0 .. 1.0
+      score += capPctDiff * 0.6;
+      weight += 0.6;
+    }
+
+    // Compare used (normalized % difference)
+    if (!Number.isNaN(used) && !Number.isNaN(dsUsed) && (dsCap || used)) {
+      const usedDen = dsUsed || (dsCap > 0 ? dsCap : 1);
+      const usedPctDiff = Math.abs(used - dsUsed) / usedDen;
+      score += usedPctDiff * 0.3;
+      weight += 0.3;
+    }
+
+    // Compare hosts (absolute diff scaled)
+    if (!Number.isNaN(hosts) && !Number.isNaN(dsHost) && dsHost >= 0) {
+      const hostDiff = Math.abs(hosts - dsHost);
+      // scale host difference by a reasonable factor to keep it small vs % metrics
+      score += (hostDiff / Math.max(1, dsHost)) * 0.1;
+      weight += 0.1;
+    }
+
+    // If nothing comparable, skip this candidate
+    if (weight === 0) return;
+
+    const normalized = score / weight;
+    if (normalized < bestScore) {
+      bestScore = normalized;
+      best = c;
+    }
+  });
+
+  // Confidence gate: accept if normalized score is reasonably low
+  // (e.g., within ~10% combined deviation), else fallback.
+  if (best && bestScore <= 0.10 && best.ClusterName) {
+    return best.ClusterName;
+  }
+
+  // --- 3) FALLBACK: previous heuristic (highest HostCount, else first)
+  const withHosts = clusters.filter(c => Number(c?.HostCount) > 0);
+  const chosen =
+    withHosts.sort((a, b) => Number(b.HostCount) - Number(a.HostCount))[0] ||
+    clusters[0];
+
+  return chosen?.ClusterName || "";
+}
+
+/* Header dropdowns */
+function getHeaderFilters() {
+  const filters = {};
+  const selects = dsHead.querySelectorAll('.header-dropdown-filter');
+  selects.forEach(select => {
+    const colType = select.getAttribute('data-col');
+    const value = select.value;
+    if (value && value !== 'All') {
+      filters[colType] = value;
+    }
+  });
+  return filters;
+}
+function getUniqueValues(rows, colType) {
+  const values = new Set();
+  rows.forEach(row => {
+    switch(colType) {
+      case 'vCenter': values.add(row.vCenterName); break;
+      case 'region': values.add(getRegionDisplay(row.vCenterName)); break;
+      case 'alias': values.add(getAvsMeta(row.vCenterName).alias); break;
+      case 'subscription': values.add(getAvsMeta(row.vCenterName).subscription); break;
+    }
+  });
+  return Array.from(values).filter(v => v).sort();
+}
+function buildDropdownOptions(values) {
+  let options = '<option value="">All</option>';
+  values.forEach(value => { options += `<option value="${value}">${value}</option>`; });
+  return options;
+}
+
+function buildHeader(tabMaxClusters) {
+  const allRows = cached.filter(r => {
+    const isAVS = (r.vCenterName || "").toLowerCase().includes(".avs.azure.com");
+    return currentTab === "AVS" ? isAVS : !isAVS;
+  });
+
+  const vCenterValues = getUniqueValues(allRows, 'vCenter');
+  const regionValues = showRegion ? getUniqueValues(allRows, 'region') : [];
+  const aliasValues = showAvsMeta ? getUniqueValues(allRows, 'alias') : [];
+  const subscriptionValues = showAvsMeta ? getUniqueValues(allRows, 'subscription') : [];
+
+  let headerHTML = '<tr>';
+
+  // vCenter dropdown
+  headerHTML += `
+    <th class="sticky dropdown-header">
+      <span class="header-title">vCenter</span>
+      <select class="header-dropdown-filter" data-col="vCenter">
+        ${buildDropdownOptions(vCenterValues)}
+      </select>
+    </th>`;
+
+  if (showRegion) {
+    headerHTML += `
+      <th class="sticky dropdown-header">
+        <span class="header-title">Region</span>
+        <select class="header-dropdown-filter" data-col="region">
+          ${buildDropdownOptions(regionValues)}
+        </select>
+      </th>`;
+  }
+  if (showAvsMeta) {
+    headerHTML += `
+      <th class="sticky dropdown-header">
+        <span class="header-title">SDDCAlias</span>
+        <select class="header-dropdown-filter" data-col="alias">
+          ${buildDropdownOptions(aliasValues)}
+        </select>
+      </th>`;
+    headerHTML += `
+      <th class="dropdown-header">
+        <span class="header-title">Subscription</span>
+        <select class="header-dropdown-filter" data-col="subscription">
+          ${buildDropdownOptions(subscriptionValues)}
+        </select>
+      </th>`;
+  }
+
+  /* Core columns (Total Hosts is AFTER Trend) */
+  headerHTML += '<th>Datastore / Cluster</th><th>Used (GB)</th><th>Capacity (GB)</th><th>Used %</th><th>Utilization</th><th>Trend</th><th>Total Hosts</th>';
+
+  // Cluster columns (names & host counts)
+  for(let i = 1; i <= tabMaxClusters; i++) {
+    headerHTML += `<th>Cluster-${i}</th><th>Cluster-${i} Hosts</th>`;
+  }
+  headerHTML += '<th>Status</th>';
+  headerHTML += '</tr>';
+
+  dsHead.innerHTML = headerHTML;
+  dsHead.querySelectorAll('.header-dropdown-filter').forEach(dropdown => {
+    dropdown.addEventListener('change', () => render(cached));
+  });
+}
+
+// ---------- SINGLE SOURCE OF TRUTH FOR FILTERED ROWS ----------
+function computeVisibleRows() {
+  const term = (filterInput.value || "").toLowerCase();
+  const minUsage = parseInt(usageFilter.value || 0);
+  const regionFilter = avsRegionFilter.value;
+  const headerFilters = getHeaderFilters();
+
+  let visible = cached.filter(r => {
+    const isAVS = (r.vCenterName || "").toLowerCase().includes(".avs.azure.com");
+    return currentTab === "AVS" ? isAVS : !isAVS;
+  });
+
+  if (currentTab === "AVS") visible = visible.filter(isActiveClusterDatastore);
+  if (currentTab === "AVS" && regionFilter) {
+    visible = visible.filter(r => getRegionKey(r.vCenterName) === regionFilter);
+  }
+
+  visible = visible.filter(r =>
+    (`${r.vCenterName} ${r.DataStoreName}`).toLowerCase().includes(term) &&
+    Number(r.DiskUsedPercentage) >= minUsage
+  );
+
+  // Header dropdown filters
+  visible = visible.filter(r => {
+    if (headerFilters.vCenter && !r.vCenterName.includes(headerFilters.vCenter)) return false;
+    if (headerFilters.region) {
+      const regionDisplay = getRegionDisplay(r.vCenterName);
+      if (!regionDisplay.includes(headerFilters.region)) return false;
+    }
+    if (headerFilters.alias) {
+      const meta = getAvsMeta(r.vCenterName);
+      if (!meta.alias.includes(headerFilters.alias)) return false;
+    }
+    if (headerFilters.subscription) {
+      const meta = getAvsMeta(r.vCenterName);
+      if (!meta.subscription.includes(headerFilters.subscription)) return false;
+    }
+    return true;
+  });
+
+  return visible;
+}
+
+// ---------- RENDER ----------
+function render(rows) {
+  const visible = computeVisibleRows();
+  const tabMaxClusters = Math.max(0, ...visible.map(r => (r.Clusters || []).length));
+  buildHeader(tabMaxClusters);
+
+  dsBody.innerHTML = visible.map(r => {
+    let clusterCells = "";
+    for(let i = 0; i < tabMaxClusters; i++) {
+      const cl = (r.Clusters || [])[i];
+      clusterCells += cl ? `<td>${cl.ClusterName}</td><td>${cl.HostCount}</td>` : `<td></td><td></td>`;
+    }
+
+    const regionKey = getRegionKey(r.vCenterName);
+    const regionDisplay = getRegionDisplay(r.vCenterName);
+    const regionBadge = showRegion && regionKey ? 
+      `<span class="region-badge ${regionKey}">${regionDisplay}</span>` : '';
+
+    const meta = getAvsMeta(r.vCenterName);
+    const sddcBadge = showAvsMeta ? `<span class="sddc-alias">${meta.alias}</span>` : '';
+    const subBadge = showAvsMeta ? `<span class="subscription">${meta.subscription}</span>` : '';
+
+    // Primary cluster badge (with tooltip listing all clusters)
+    const primaryCluster = getPrimaryClusterName(r);
+    const allClusters = getAllClusterNames(r);
+    const tooltipText = allClusters.join(', ').replace(/"/g, '&quot;');
+    const clusterBadge = primaryCluster
+      ? `<span class="cluster-badge" title="All clusters: ${tooltipText}">${primaryCluster}</span>`
+      : '';
+
+    const trendHref = `/datastore-trend.html?vcenter=${encodeURIComponent(r.vCenterName || "")}&datastore=${encodeURIComponent(r.DataStoreName || "")}`;
+
+    return `<tr class="${r.DiskUsedPercentage >= 90 ? 'high-row' : ''}">
+      <td class="sticky">${r.vCenterName}</td>
+      ${showRegion ? `<td class="sticky">${regionBadge}</td>` : ''}
+      ${showAvsMeta ? `<td class="sticky">${sddcBadge}</td><td>${subBadge}</td>` : ''}
+      <td>${r.DataStoreName} ${clusterBadge}</td>
+      <td>${r.DiskUsedGB}</td>
+      <td>${r.DiskCapacityGB}</td>
+      <td>${r.DiskUsedPercentage}%</td>
+      <td><div class="capacity-bar"><div class="${barClass(r.DiskUsedPercentage)}" style="width:${r.DiskUsedPercentage}%"></div></div></td>
+      <td><a class="trend-link" href="${trendHref}" target="_blank" rel="noopener">View</a></td>
+      <td>${r.HostCount}</td> <!-- Total Hosts AFTER Trend -->
+      ${clusterCells}
+      <td>${badge(r.DiskUsedPercentage)}</td>
+    </tr>`;
+  }).join("");
+
+  updateKPIs(visible);
+}
+
+function updateKPIs(rows){
+  document.getElementById("kpiTotal").textContent = rows.length;
+  document.getElementById("kpiCritical").textContent = rows.filter(d=>Number(d.DiskUsedPercentage)>=90).length;
+  const avg = rows.length ? Math.round(rows.reduce((a,b)=>a+Number(b.DiskUsedPercentage),0)/rows.length) : 0;
+  document.getElementById("kpiAvg").textContent = avg + "%";
+  document.getElementById("kpiCap").textContent = rows.reduce((a,b)=>a+Number(b.DiskCapacityGB||0),0);
+}
+
+function clearAllFilters() {
+  filterInput.value = '';
+  usageFilter.value = '';
+  avsRegionFilter.value = '';
+  if (dsHead) dsHead.querySelectorAll('.header-dropdown-filter').forEach(select => { select.value = ''; });
+  render(cached);
+}
+
+async function loadData(){
+  try {
+    const res = await fetch("/api/datastores");
+    cached = await res.json();
+    render(cached);
+  } catch(err){
+    dsBody.innerHTML = `<tr><td class="loading">Failed to load datastores</td></tr>`;
+    console.error(err);
+  }
+}
+
+// ---------- Download CSV with Primary Cluster and Total Hosts ----------
+function downloadCSV(){
+  const visible = computeVisibleRows();
+  const tabMaxClusters = Math.max(0, ...visible.map(r => (r.Clusters || []).length));
+
+  let headers = ["vCenter"];
+  if (showRegion) headers.push("Region");
+  if (showAvsMeta) headers.push("SDDCAlias", "Subscription");
+
+  headers.push("Datastore","Primary Cluster","Used (GB)","Capacity (GB)","Used %","Trend","Total Hosts");
+  for(let i=1;i<=tabMaxClusters;i++){
+    headers.push(`Cluster-${i}`,`Cluster-${i} Hosts`);
+  }
+  headers.push("Status");
+
+  const lines = [];
+  lines.push(headers.join(","));
+
+  const q = s => `"${String(s ?? "").replace(/"/g,'""')}"`; // CSV escape
+
+  visible.forEach(r=>{
+    const meta = getAvsMeta(r.vCenterName);
+    const primaryCluster = getPrimaryClusterName(r);
+
+    const row = [
+      q(r.vCenterName),
+      ...(showRegion ? [q(getRegionDisplay(r.vCenterName))] : []),
+      ...(showAvsMeta ? [q(meta.alias), q(meta.subscription)] : []),
+      q(r.DataStoreName),
+      q(primaryCluster),
+      r.DiskUsedGB,
+      r.DiskCapacityGB,
+      r.DiskUsedPercentage,
+      "Trend",
+      r.HostCount
+    ];
+    for(let i=0;i<tabMaxClusters;i++){
+      const cl = (r.Clusters||[])[i];
+      row.push(cl? q(cl.ClusterName) : "", cl? cl.HostCount : "");
+    }
+    row.push(
+      Number(r.DiskUsedPercentage)>=90?"High":Number(r.DiskUsedPercentage)>=80?"Medium":"Normal"
+    );
+    lines.push(row.join(","));
+  });
+
+  // Append Cluster Summary (unchanged)
+  const clustersByVC = {};
+  visible.forEach(r => {
+    if (!r || !r.vCenterName) return;
+    const vc = r.vCenterName;
+    (r.Clusters || []).forEach(c => {
+      if (!c || !c.ClusterName) return;
+      clustersByVC[vc] ||= {};
+      clustersByVC[vc][c.ClusterName] = {
+        TotalCPU_GHz: c.TotalCPU_GHz,
+        UsedCPU_GHz:  c.UsedCPU_GHz,
+        FreeCPU_GHz:  c.FreeCPU_GHz,
+        TotalMemory_GB: c.TotalMemory_GB,
+        UsedMemory_GB:  c.UsedMemory_GB,
+        FreeMemory_GB:  c.FreeMemory_GB,
+        TotalStorage_GB: c.TotalStorage_GB,
+        UsedStorage_GB:  c.UsedStorage_GB,
+        FreeStorage_GB:  c.FreeStorage_GB,
+      };
+    });
+  });
+
+  const vcKeys = Object.keys(clustersByVC);
+  if (vcKeys.length) {
+    lines.push("");
+    lines.push("Cluster Summary");
+    lines.push([
+      "vCenter",
+      "Cluster Name",
+      "Total CPU (GHz)", "Used CPU (GHz)", "Free CPU (GHz)",
+      "Total Memory (GB)", "Used Memory (GB)", "Free Memory (GB)",
+      "Total Storage (GB)", "Used Storage (GB)", "Free Storage (GB)"
+    ].join(","));
+
+    vcKeys.sort((a,b)=>a.localeCompare(b, undefined, {sensitivity:"base"}));
+    vcKeys.forEach(vc => {
+      const clusters = clustersByVC[vc];
+      Object.keys(clusters).sort((a,b)=>a.localeCompare(b, undefined, {sensitivity:"base"}))
+        .forEach(name => {
+          const m = clusters[name];
+          lines.push([
+            q(vc),
+            q(name),
+            m.TotalCPU_GHz ?? "",
+            m.UsedCPU_GHz ?? "",
+            m.FreeCPU_GHz ?? "",
+            m.TotalMemory_GB ?? "",
+            m.UsedMemory_GB ?? "",
+            m.FreeMemory_GB ?? "",
+            m.TotalStorage_GB ?? "",
+            m.UsedStorage_GB ?? "",
+            m.FreeStorage_GB ?? ""
+          ].join(","));
+        });
+    });
+  }
+
+  const blob = new Blob([lines.join("\n")], {type:"text/csv;charset=utf-8;"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${currentTab}_datastores.csv`;
+  a.click();
+}
+
+// Tab handlers
+tabRF.onclick = () => {
+  currentTab = "RF";
+  showRegion = false;
+  showAvsMeta = false;
+  tabRF.classList.add("active");
+  tabAVS.classList.remove("active");
+  document.body.classList.remove("avs-active");
+  render(cached);
+};
+tabAVS.onclick = () => {
+  currentTab = "AVS";
+  showRegion = true;
+  showAvsMeta = true;
+  tabAVS.classList.add("active");
+  tabRF.classList.remove("active");
+  document.body.classList.add("avs-active");
+  render(cached);
+};
+
+// Filters
+filterInput.oninput = () => render(cached);
+usageFilter.onchange = () => render(cached);
+avsRegionFilter.onchange = () => render(cached);
+
+// Theme
+darkModeBtn.onclick = () => {
+  document.body.classList.toggle("dark-mode");
+  const isDark = document.body.classList.contains("dark-mode");
+  localStorage.setItem("ds-dashboard-dark", isDark ? "1" : "0");
+  darkModeBtn.textContent = isDark ? "Light Mode" : "Dark Mode";
+};
+(function initTheme(){
+  const stored = localStorage.getItem("ds-dashboard-dark");
+  if(stored === "1"){
+    document.body.classList.add("dark-mode");
+    darkModeBtn.textContent = "Light Mode";
+  }
+})();
+
+loadData();
+</script>
+</body>
+</html>

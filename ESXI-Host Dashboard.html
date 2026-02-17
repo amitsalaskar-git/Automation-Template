@@ -1,0 +1,572 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ESXi Host Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        /* === YOUR ORIGINAL CSS (UNCHANGED) === */
+        :root { --primary:#166534; --primary-dark:#14532d; --accent:#2563eb; --accent-dark:#1d4ed8; --bg-soft:#f3f4f6; --border-soft:#d1d5db; --text-main:#111827; --text-muted:#4b5563; --surface:#ffffff; --danger:#b91c1c; --success:#16a34a; }
+        body.dark { --primary:#22c55e; --primary-dark:#16a34a; --accent:#60a5fa; --accent-dark:#3b82f6; --bg-soft:#020617; --border-soft:#1f2937; --text-main:#e5e7eb; --text-muted:#9ca3af; --surface:#020617; --danger:#f97373; --success:#4ade80; }
+        *{box-sizing:border-box;}
+        body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;padding:0;min-height:100vh;display:flex;align-items:center;justify-content:center;color:var(--text-main);background:linear-gradient(rgba(0, 60, 20, 0.55), rgba(0, 60, 20, 0.85)),url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80') no-repeat center center fixed;background-size:cover;}
+        body.dark{background:radial-gradient(circle at top,#0f172a 0,#020617 45%,#000000 100%);}
+        .container{background:rgba(255,255,255,0.97);padding:24px 28px;border-radius:18px;box-shadow:0 18px 45px rgba(15,23,42,0.35),0 0 0 1px rgba(148,163,184,0.15);max-width:1200px;width:96%;margin:0 auto;backdrop-filter:blur(10px);color:var(--text-main);}
+        body.dark .container{background:rgba(15,23,42,0.96);box-shadow:0 18px 50px rgba(0,0,0,0.75),0 0 0 1px rgba(15,23,42,0.9);}
+        h2{text-align:center;color:var(--primary-dark);margin-bottom:16px;margin-top:4px;font-size:26px;letter-spacing:0.03em;}
+        .top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
+        .top-bar-title{font-size:20px;font-weight:700;color:var(--surface);padding:6px 12px;border-radius:999px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));box-shadow:0 4px 10px rgba(34,197,94,0.5);}
+        body.dark .top-bar-title{box-shadow:0 4px 14px rgba(22,163,74,0.9);}
+        .top-bar-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+        button{padding:8px 18px;background:var(--primary);color:#fff;border:none;border-radius:999px;cursor:pointer;font-size:14px;font-weight:500;letter-spacing:0.01em;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background-color 0.15s ease,box-shadow 0.15s ease,transform 0.05s ease;box-shadow:0 8px 18px rgba(22,101,52,0.25);white-space:nowrap;}
+        button:hover:not(:disabled){background:var(--primary-dark);box-shadow:0 10px 22px rgba(22,101,52,0.3);transform:translateY(-1px);}
+        button:disabled{background:#4b5563;cursor:not-allowed;box-shadow:none;}
+        .top-bar button{background:var(--accent);box-shadow:0 8px 18px rgba(37,99,235,0.3);}
+        .top-bar button:hover:not(:disabled){background:var(--accent-dark);}
+        .theme-toggle-btn{background:transparent;border-radius:999px;padding:6px 10px;border:1px solid rgba(148,163,184,0.7);color:var(--text-muted);box-shadow:none;font-size:12px;gap:4px;}
+        .theme-toggle-btn:hover{background:rgba(148,163,184,0.12);border-color:rgba(148,163,184,0.9);}
+        .info-text{text-align:center;font-size:13px;color:var(--text-muted);margin-bottom:10px;}
+        .tab-buttons{text-align:center;margin-bottom:15px;}
+        .tab-buttons button{background:rgba(31,95,31,0.1);margin:0 4px;border-radius:999px;color:var(--primary-dark);border:1px solid transparent;box-shadow:none;padding:7px 18px;}
+        .tab-buttons button:disabled{background:var(--primary);color:#fff;cursor:default;border-color:rgba(22,163,74,0.8);box-shadow:0 6px 16px rgba(22,163,74,0.35);}
+        body.dark .tab-buttons button{background:rgba(15,23,42,0.8);border-color:rgba(30,64,175,0.7);color:var(--text-muted);}
+        body.dark .tab-buttons button:disabled{background:#1d4ed8;border-color:#3b82f6;box-shadow:0 6px 18px rgba(37,99,235,0.7);color:#e5e7eb;}
+        .table-container{margin-top:15px;max-height:450px;overflow:auto;border-radius:10px;overflow:auto;border:1px solid #e5e7eb;background:linear-gradient(to bottom,#f9fafb,#ffffff);}
+        body.dark .table-container{border-color:#111827;background:radial-gradient(circle at top,#020617 0,#020617 40%,#000000 100%);}
+        table{width:100%;border-collapse:collapse;margin-top:0;background:var(--surface);}
+        th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;color:var(--text-main);white-space:nowrap;}
+        body.dark th,body.dark td{border-bottom-color:#111827;}
+        th{background:linear-gradient(to bottom,#e3f2e9,#d1fae5);color:var(--primary-dark);font-weight:600;position:sticky;top:0;z-index:2;border-bottom:1px solid #bfdbfe;}
+        body.dark th{background:linear-gradient(to bottom,#0f172a,#020617);border-bottom-color:#1d4ed8;color:#e5e7eb;}
+        a.count-link{color:var(--accent);cursor:pointer;text-decoration:underline;}
+        body.dark a.count-link{color:#93c5fd;}
+        .error{color:var(--danger);font-weight:600;}
+        .success{color:#15803d;font-weight:600;}
+        body.dark .success{color:#4ade80;}
+        .footer{text-align:center;color:var(--text-muted);font-size:12px;margin-top:22px;padding-top:10px;border-top:1px solid #d1fae5;}
+        body.dark .footer{border-top-color:#1e293b;}
+        .footer strong{color:var(--primary-dark);}
+        .toggle-wrapper{display:inline-flex;align-items:center;gap:8px;margin-left:12px;font-size:13px;color:var(--text-muted);}
+        .switch{position:relative;display:inline-block;width:46px;height:24px;}
+        .switch input{opacity:0;width:0;height:0;}
+        .slider{position:absolute;cursor:pointer;inset:0;background-color:#9ca3af;transition:0.3s;border-radius:34px;}
+        .slider::before{position:absolute;content:"";height:18px;width:18px;left:3px;bottom:3px;background-color:white;transition:0.3s;border-radius:50%;}
+        input:checked + .slider{background-color:#16a34a;}
+        input:checked + .slider::before{transform:translateX(22px);}
+        .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.4);display:none;align-items:center;justify-content:center;z-index:999;}
+        body.dark .modal-backdrop{background:rgba(0,0,0,0.7);}
+        .modal{background:#fff;padding:20px;border-radius:10px;max-width:1100px;width:95%;max-height:80vh;overflow-y:auto;box-shadow:0 16px 40px rgba(0,0,0,0.4),0 0 0 1px rgba(148,163,184,0.4);}
+        body.dark .modal{background:#020617;box-shadow:0 18px 50px rgba(0,0,0,0.9),0 0 0 1px rgba(15,23,42,0.9);color:var(--text-main);}
+        .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;}
+        .modal-header-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+        .modal-header h3{margin:0;font-size:18px;color:var(--primary-dark);}
+        .modal-close{cursor:pointer;font-size:18px;font-weight:bold;color:#6b7280;}
+        .modal-close:hover{color:#000;}
+        body.dark .modal-close:hover{color:#e5e7eb;}
+        .modal .table-container{max-height:65vh;}
+        @media (max-width:768px){
+            .container{padding:18px 16px;width:98%;margin:10px auto;}
+            .top-bar{flex-direction:column;align-items:flex-start;gap:10px;}
+            .top-bar-title{font-size:18px;}
+            .top-bar-actions{width:100%;justify-content:space-between;flex-wrap:wrap;}
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <div class="top-bar-title">ESXi Host Dashboard</div>
+            <div class="top-bar-actions">
+                <button onclick="window.location.href='https://byde94187k8.bayer.cnb:5000'">VM Management Portal</button>
+                <button onclick="window.location.href='https://byde94187k8.bayer.cnb:5002'">Datastore Dashboard</button>
+                <button class="theme-toggle-btn" type="button" onclick="toggleTheme()">
+                    <span id="theme-toggle-icon">☼</span>
+                    <span id="theme-toggle-text">Dark</span>
+                </button>
+            </div>
+        </div>
+
+        <h2>ESXi Host Dashboard</h2>
+        <p class="info-text">Click any count to see the detailed host list for that vCenter and category.</p>
+
+        <div class="tab-buttons">
+            <button id="tab-summary" disabled>Host Status Summary</button>
+        </div>
+
+        <div id="tab-summary-content">
+            <div style="text-align: center; margin-bottom: 10px;">
+                <button onclick="loadEsxiData()">Refresh</button>
+                <button onclick="downloadAllHostsCSV()">Download ALL ESXi Hosts CSV</button>
+                <span class="toggle-wrapper">
+                    <span>Auto-Refresh (2 hrs)</span>
+                    <label class="switch">
+                        <input type="checkbox" id="auto-refresh-slide" onchange="toggleAutoRefresh()">
+                        <span class="slider"></span>
+                    </label>
+                </span>
+            </div>
+
+            <div class="table-container">
+                <table id="esxi-table">
+                    <thead>
+                        <tr>
+                            <th>vCenter</th>
+                            <th>Total Hosts</th>
+                            <th>Connected</th>
+                            <th>Disconnected</th>
+                            <th>Not Responding</th>
+                            <th>Maintenance Mode</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="footer">
+            ESXi Host Dashboard | Ver 1.3 | Developed By <strong>Amit Salaskar</strong>
+        </div>
+    </div>
+
+    <div id="host-modal-backdrop" class="modal-backdrop">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-header-left">
+                    <h3 id="host-modal-title">Hosts</h3>
+                    <button onclick="downloadHostModalCSV()">Download CSV</button>
+                </div>
+                <span class="modal-close" onclick="closeHostModal()">&times;</span>
+            </div>
+            <div class="table-container">
+                <table id="host-modal-table">
+                    <thead>
+                        <tr>
+                            <th>vCenter/Server</th>
+                            <th>Host</th>
+                            <th>IP Address</th>
+                            <th>Utilization</th>
+                            <th>Logs</th>
+                            <th>Version</th>
+                            <th>Build</th>
+                            <th>Vendor</th>
+                            <th>Model</th>
+                            <th>Serial Number</th>
+                            <th>Firmware</th>
+                            <th>Driver</th>
+                            <th>Connection State</th>
+                            <th>Uptime (Days)</th>
+                            <th>Physical CPUs</th>
+                            <th>Cores per Socket</th>
+                            <th>Total CPU Cores</th>
+                            <th>Logical Processors</th>
+                            <!-- ===== Added columns (appended only) ===== -->
+                            <th>Total Memory (GB)</th>
+                            <th>Used Memory (GB)</th>
+                            <th>Free Memory (GB)</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+<script>
+const BACKEND_URL_ESXI = 'https://byde94187k8.bayer.cnb:5001';
+
+let ESXI_DATA;
+let LAST_SNAPSHOT = {};
+let refreshIntervalId = null;
+let autoRefreshEnabled = false;
+const AUTO_REFRESH_MS = 2 * 60 * 60 * 1000;
+
+let CURRENT_MODAL_HOSTS = [];
+let CURRENT_MODAL_ROW_CTX = null;
+
+function applyStoredTheme() {
+    const stored = localStorage.getItem("esxi-dashboard-theme");
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    if (stored === "dark" || (!stored && prefersDark)) document.body.classList.add("dark");
+    updateThemeToggleLabel();
+}
+
+function toggleTheme() {
+    document.body.classList.toggle("dark");
+    const isDark = document.body.classList.contains("dark");
+    localStorage.setItem("esxi-dashboard-theme", isDark ? "dark" : "light");
+    updateThemeToggleLabel();
+}
+
+function updateThemeToggleLabel() {
+    const isDark = document.body.classList.contains("dark");
+    const iconEl = document.getElementById("theme-toggle-icon");
+    const textEl = document.getElementById("theme-toggle-text");
+    if (!iconEl || !textEl) return;
+    iconEl.textContent = "☼";
+    textEl.textContent = isDark ? "Light" : "Dark";
+}
+
+function toggleAutoRefresh() {
+    const checkbox = document.getElementById('auto-refresh-slide');
+    autoRefreshEnabled = checkbox.checked;
+
+    if (autoRefreshEnabled) {
+        if (refreshIntervalId === null) refreshIntervalId = setInterval(loadEsxiData, AUTO_REFRESH_MS);
+    } else if (refreshIntervalId !== null) {
+        clearInterval(refreshIntervalId);
+        refreshIntervalId = null;
+    }
+}
+
+function rowKey(row) { return row.vCenter + row.vCenterServer; }
+
+async function loadEsxiData() {
+    const tbody = document.querySelector('#esxi-table tbody');
+    tbody.innerHTML = '<tr><td colspan="7">Loading ESXi host data...</td></tr>';
+
+    try {
+        const res = await fetch(`${BACKEND_URL_ESXI}/api/esxi/host-statuses`);
+        const data = await res.json();
+        const newData = Array.isArray(data) ? data : [];
+
+        ESXI_DATA = newData;
+        tbody.innerHTML = '';
+
+        newData.forEach(row => {
+            const hosts = row.hosts || [];
+            const vKey = rowKey(row);
+            const connectedList = filterByConnected(hosts, true);
+            const discList = filterByDisconnected(hosts);
+            const nrList = filterByNotResponding(hosts);
+            const mmList = filterByMaintenance(hosts, true);
+
+            const tr = document.createElement('tr');
+
+            function td(text, cls) {
+                const el = document.createElement('td');
+                el.textContent = text;
+                if (cls) el.className = cls;
+                tr.appendChild(el);
+            }
+
+            td(row.vCenter);
+            tr.appendChild(makeCountLinkTd(row.totalhosts ?? hosts.length, showHostList, row, 'All Hosts', hosts));
+            tr.appendChild(makeCountLinkTd(row.connectedhosts ?? connectedList.length, showHostList, row, 'Connected', connectedList));
+            tr.appendChild(makeCountLinkTd(row.disconnectedhosts ?? discList.length, showHostList, row, 'Disconnected', discList));
+            tr.appendChild(makeCountLinkTd(row.notrespondinghosts ?? nrList.length, showHostList, row, 'Not Responding', nrList));
+            tr.appendChild(makeCountLinkTd(row.maintenancemodehosts ?? mmList.length, showHostList, row, 'Maintenance Mode', mmList));
+
+            if (row.error) td(row.error, 'error');
+            else td('OK', 'success');
+
+            const snapshot = JSON.stringify({
+                total: row.totalhosts ?? hosts.length,
+                conn: row.connectedhosts ?? connectedList.length,
+                disc: row.disconnectedhosts ?? discList.length,
+                nr: row.notrespondinghosts ?? nrList.length,
+                mm: row.maintenancemodehosts ?? mmList.length
+            });
+
+            if (LAST_SNAPSHOT[vKey] && LAST_SNAPSHOT[vKey] !== snapshot) {
+                tr.style.backgroundColor = '#fff7d6';
+                setTimeout(() => { tr.style.backgroundColor = ''; }, 3000);
+            }
+            LAST_SNAPSHOT[vKey] = snapshot;
+
+            tbody.appendChild(tr);
+        });
+
+        if (!newData.length) tbody.innerHTML = '<tr><td colspan="7">No host data returned.</td></tr>';
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="7" class="error">Failed to load data: ${e}</td></tr>`;
+    }
+}
+
+function makeCountLinkTd(count, fn, ...args) {
+    const td = document.createElement('td');
+    const a = document.createElement('a');
+    a.href = '#';
+    a.className = 'count-link';
+    a.textContent = count;
+    a.onclick = (ev) => { ev.preventDefault(); fn(...args); };
+    td.appendChild(a);
+    return td;
+}
+
+function normalizeState(s) { return s ? s.toString().toLowerCase() : ''; }
+
+function filterByConnected(list, wantConnected) {
+    return (list || []).filter(h => {
+        const s = normalizeState(h.ConnectionState);
+        const maint = !!h.InMaintenanceMode;
+        const isConn = s.includes('connected') && !s.includes('notresponding') && !s.includes('disconnected');
+        const effectiveConnected = isConn && !maint;
+        return wantConnected ? effectiveConnected : !effectiveConnected;
+    });
+}
+
+function filterByDisconnected(list) {
+    return (list || []).filter(h => normalizeState(h.ConnectionState).includes('disconnected'));
+}
+
+function filterByNotResponding(list) {
+    return (list || []).filter(h => normalizeState(h.ConnectionState).includes('notresponding'));
+}
+
+function filterByMaintenance(list, wantMaintenance) {
+    return (list || []).filter(h => wantMaintenance ? !!h.InMaintenanceMode : !h.InMaintenanceMode);
+}
+
+function safe(v) { return (v === undefined || v === null) ? '' : v; }
+
+function closeHostModal() { document.getElementById('host-modal-backdrop').style.display = 'none'; }
+
+async function downloadLogsForHost(vcenterServer, hostName) {
+    // Use proxy=1 so the browser downloads from Flask (no direct ESXi reachability required)
+    const vc = vcenterServer || '';
+    const url = `${BACKEND_URL_ESXI}/api/esxi/host-logs` +
+        `?vcenter=${encodeURIComponent(vc)}` +
+        `&method=manifests` +
+        `&manifests=${encodeURIComponent('System:Base')}` +
+        `&proxy=1` +
+        `&host=${encodeURIComponent(hostName)}`;
+
+    window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+async function listManifestsForHost(vcenterServer, hostName) {
+    const vc = vcenterServer || '';
+    const url = `${BACKEND_URL_ESXI}/api/esxi/host-logs/listmanifests` +
+        `?vcenter=${encodeURIComponent(vc)}` +
+        `&proxy=1` +
+        `&host=${encodeURIComponent(hostName)}`;
+
+    window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+function showHostList(row, type, list) {
+    const title = document.getElementById('host-modal-title');
+    const tbody = document.querySelector('#host-modal-table tbody');
+    const backdrop = document.getElementById('host-modal-backdrop');
+
+    title.textContent = `${type} - ${row.vCenter} / ${row.vCenterServer} (vCenter)`;
+    tbody.innerHTML = '';
+
+    CURRENT_MODAL_HOSTS = Array.isArray(list) ? list : [];
+    CURRENT_MODAL_ROW_CTX = row;
+
+    if (!list || !list.length) {
+        // UPDATED: 18 -> 21 (added 3 memory columns)
+        tbody.innerHTML = '<tr><td colspan="21">No hosts to display.</td></tr>';
+        backdrop.style.display = 'flex';
+        return;
+    }
+
+    const rows = [];
+    list.forEach(h => {
+        const tr = document.createElement('tr');
+        const vc = (h.vCenterServer || row.vCenterServer || row.vCenter || '');
+
+        function tds(val) {
+            const td = document.createElement('td');
+            td.textContent = safe(val);
+            tr.appendChild(td);
+        }
+
+        tds(vc);
+        tds(h.Host);
+        tds(h.IPAddress);
+
+        // Utilization
+        const utilTd = document.createElement('td');
+        const cpuPct = (h.CpuUsagePercent != null) ? `${h.CpuUsagePercent}%` : 'N/A';
+        const memPct = (h.MemUsagePercent != null) ? `${h.MemUsagePercent}%` : 'N/A';
+
+        const textSpan = document.createElement('span');
+        textSpan.textContent = `CPU: ${cpuPct} | Mem: ${memPct} `;
+
+        const graphLink = document.createElement('a');
+        graphLink.href = '#';
+        graphLink.className = 'count-link';
+        graphLink.textContent = '[View Graphs]';
+        graphLink.onclick = (ev) => {
+            ev.preventDefault();
+            const url = `${BACKEND_URL_ESXI}/host-performance?vcenter=${encodeURIComponent(vc)}&host=${encodeURIComponent(h.Host)}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+        };
+
+        utilTd.appendChild(textSpan);
+        utilTd.appendChild(graphLink);
+        tr.appendChild(utilTd);
+
+        // Logs
+        const logsTd = document.createElement('td');
+
+        const dl = document.createElement('a');
+        dl.href = '#';
+        dl.className = 'count-link';
+        dl.textContent = '[Download Logs]';
+        dl.onclick = (ev) => { ev.preventDefault(); downloadLogsForHost(vc, h.Host); };
+
+        const mf = document.createElement('a');
+        mf.href = '#';
+        mf.className = 'count-link';
+        mf.style.marginLeft = '8px';
+        mf.textContent = '[Manifests]';
+        mf.onclick = (ev) => { ev.preventDefault(); listManifestsForHost(vc, h.Host); };
+
+        logsTd.appendChild(dl);
+        logsTd.appendChild(mf);
+        tr.appendChild(logsTd);
+
+        tds(h.Version);
+        tds(h.Build);
+        tds(h.Vendor);
+        tds(h.Model);
+        tds(h.SerialNumber);
+        tds(h.Firmware);
+        tds(h.Driver);
+        tds(h.ConnectionState);
+        tds(h.UptimeDays);
+        tds(h.PhysicalCPUs);
+        tds(h.CoresPerSocket);
+        tds(h.TotalCPUCores);
+        tds(h.LogicalProcessors);
+
+        // ===== MEMORY COLUMNS (aligned to backend field names) =====
+        tds(h.TotalMemoryGB);
+        tds(h.UsedMemoryGB);
+        tds(h.FreeMemoryGB);
+
+        rows.push(tr);
+    });
+
+    rows.forEach(tr => tbody.appendChild(tr));
+    backdrop.style.display = 'flex';
+}
+
+function downloadHostModalCSV() {
+    if (!Array.isArray(CURRENT_MODAL_HOSTS) || !CURRENT_MODAL_HOSTS.length) {
+        alert('No hosts to export.');
+        return;
+    }
+
+    const ctx = CURRENT_MODAL_ROW_CTX || {};
+
+    const header = [
+        'vCenter/Server','Host','IP Address','Version','Build','Vendor','Model','Serial Number',
+        'Connection State','Uptime (Days)','Physical CPUs','Cores per Socket','Total CPU Cores','Logical Processors',
+        // MEMORY
+        'Total Memory (GB)','Used Memory (GB)','Free Memory (GB)'
+    ];
+
+    const rows = [header];
+
+    CURRENT_MODAL_HOSTS.forEach(h => {
+        rows.push([
+            h.vCenterServer || ctx.vCenterServer || '',
+            h.Host || '',
+            h.IPAddress || '',
+            h.Version || '',
+            h.Build || '',
+            h.Vendor || '',
+            h.Model || '',
+            h.SerialNumber || '',
+            h.ConnectionState || '',
+            h.UptimeDays != null ? h.UptimeDays : '',
+            h.PhysicalCPUs != null ? h.PhysicalCPUs : '',
+            h.CoresPerSocket != null ? h.CoresPerSocket : '',
+            h.TotalCPUCores != null ? h.TotalCPUCores : '',
+            h.LogicalProcessors != null ? h.LogicalProcessors : '',
+            // MEMORY (backend-aligned fields)
+            h.TotalMemoryGB != null ? h.TotalMemoryGB : '',
+            h.UsedMemoryGB  != null ? h.UsedMemoryGB  : '',
+            h.FreeMemoryGB  != null ? h.FreeMemoryGB  : ''
+        ]);
+    });
+
+    const csvLines = rows.map(cols => cols.map(val => {
+        let text = String(val);
+        if (text.includes('"')) text = text.replace(/"/g, '""');
+        if (/[",\n]/.test(text)) text = `"${text}"`;
+        return text;
+    }).join(','));
+
+    const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'esxi-hosts-modal.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
+function downloadAllHostsCSV() {
+    if (!Array.isArray(ESXI_DATA) || !ESXI_DATA.length) {
+        alert('No ESXi data loaded yet. Please click Refresh first.');
+        return;
+    }
+
+    let rows = [];
+    rows.push([
+        'vCenter/Server','Host','IP Address','Version','Build','Vendor','Model','Serial Number',
+        'Connection State','Uptime (Days)',
+        // MEMORY
+        'Total Memory (GB)','Used Memory (GB)','Free Memory (GB)'
+    ]);
+
+    ESXI_DATA.forEach(vc => {
+        const hosts = vc.hosts || [];
+        hosts.forEach(h => {
+            rows.push([
+                h.vCenterServer || vc.vCenter || '',
+                h.Host || '',
+                h.IPAddress || '',
+                h.Version || '',
+                h.Build || '',
+                h.Vendor || '',
+                h.Model || '',
+                h.SerialNumber || '',
+                h.ConnectionState || '',
+                h.UptimeDays != null ? h.UptimeDays : '',
+                // MEMORY (backend-aligned fields)
+                h.TotalMemoryGB != null ? h.TotalMemoryGB : '',
+                h.UsedMemoryGB  != null ? h.UsedMemoryGB  : '',
+                h.FreeMemoryGB  != null ? h.FreeMemoryGB  : ''
+            ]);
+        });
+    });
+
+    const csvLines = rows.map(cols => cols.map(val => {
+        let text = String(val);
+        if (text.includes('"')) text = text.replace(/"/g, '""');
+        if (/[",\n]/.test(text)) text = `"${text}"`;
+        return text;
+    }).join(','));
+
+    const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ALL-ESXi-Hosts-All-vCenters.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
+window.onload = function() {
+    applyStoredTheme();
+    loadEsxiData();
+};
+
+document.getElementById('host-modal-backdrop').addEventListener('click', function(e) {
+    if (e.target === this) closeHostModal();
+});
+</script>
+</body>
+</html>

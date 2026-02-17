@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ESXi Host Performance</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Use ECharts instead of Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --panel: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .app {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    select, input, button {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    button:hover { filter: brightness(0.95); }
+
+    .content {
+      flex: 1;
+      overflow: auto;
+      padding: 12px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(320px, 1fr));
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 320px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .card-meta {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 250px;
+      width: 100%;
+      flex: 0 0 auto;
+    }
+
+    .echarts-container {
+      width: 100%;
+      height: 100%;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .error {
+      color: #b91c1c;
+      font-weight: 700;
+    }
+
+    .debug {
+      background: #1e1e1e;
+      color: #00ff00;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 11px;
+      border-radius: 4px;
+      max-height: 200px;
+      overflow: auto;
+      margin-bottom: 10px;
+    }
+
+    .row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hidden { display: none; }
+    
+    .loading-spinner {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border: 2px solid rgba(0,0,0,.1);
+      border-radius: 50%;
+      border-top-color: var(--accent);
+      animation: spin 1s ease-in-out infinite;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    .current-value {
+      font-size: 18px;
+      font-weight: bold;
+      text-align: center;
+      margin-top: 5px;
+      padding: 5px;
+      background: var(--bg);
+      border-radius: 8px;
+    }
+  </style>
+</head>
+
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div class="title" id="pageTitle">Performance Overview</div>
+
+      <div class="controls">
+        <label class="row">
+          Period:
+          <select id="mode">
+            <option value="realtime" selected>Real-time (last 1 hour)</option>
+            <option value="day">Last day</option>
+            <option value="week">Last week</option>
+            <option value="custom">Custom</option>
+          </select>
+        </label>
+
+        <span id="customControls" class="row hidden">
+          <input type="datetime-local" id="start" />
+          <input type="datetime-local" id="end" />
+        </span>
+
+        <button id="applyBtn" type="button">Apply</button>
+        <button id="debugBtn" type="button" style="background: #6b7280;">Debug</button>
+        <button id="testBtn" type="button" style="background: #9333ea;">Test</button>
+      </div>
+    </div>
+
+    <div class="sub">
+      <span id="hintLine"></span>
+      <span id="rangeLine"></span>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="debug" id="debugPanel">
+      <pre id="debugContent">Debug panel - click Debug button to see data</pre>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">CPU Usage</div>
+          <div class="card-meta" id="cpuStats">0%</div>
+        </div>
+        <div class="chart-box">
+          <div id="cpuChart" class="echarts-container"></div>
+        </div>
+        <div class="current-value" id="cpuCurrent">0%</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Memory Usage</div>
+          <div class="card-meta" id="memStats">0%</div>
+        </div>
+        <div class="chart-box">
+          <div id="memChart" class="echarts-container"></div>
+        </div>
+        <div class="current-value" id="memCurrent">0%</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Network I/O</div>
+          <div class="card-meta" id="netStats">0 Mb/s</div>
+        </div>
+        <div class="chart-box">
+          <div id="netChart" class="echarts-container"></div>
+        </div>
+        <div class="current-value" id="netCurrent">0 Mb/s</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Disk I/O</div>
+          <div class="card-meta" id="diskStats">0 MB/s</div>
+        </div>
+        <div class="chart-box">
+          <div id="diskChart" class="echarts-container"></div>
+        </div>
+        <div class="current-value" id="diskCurrent">0 MB/s</div>
+      </div>
+    </div>
+
+    <div class="status" id="statusLine">Initializing...</div>
+  </div>
+</div>
+
+<script>
+  // Configuration
+  const BACKEND = 'https://byde94187k8.bayer.cnb:5001';
+  const qs = new URLSearchParams(location.search);
+  const vcenter = qs.get("vcenter") || "";
+  const host = qs.get("host") || "";
+
+  // DOM elements
+  const pageTitle = document.getElementById("pageTitle");
+  const hintLine = document.getElementById("hintLine");
+  const rangeLine = document.getElementById("rangeLine");
+  const statusLine = document.getElementById("statusLine");
+  const modeSel = document.getElementById("mode");
+  const customControls = document.getElementById("customControls");
+  const startEl = document.getElementById("start");
+  const endEl = document.getElementById("end");
+  const applyBtn = document.getElementById("applyBtn");
+  const debugBtn = document.getElementById("debugBtn");
+  const testBtn = document.getElementById("testBtn");
+  const debugPanel = document.getElementById("debugPanel");
+  const debugContent = document.getElementById("debugContent");
+
+  // Stats elements
+  const cpuStats = document.getElementById("cpuStats");
+  const memStats = document.getElementById("memStats");
+  const netStats = document.getElementById("netStats");
+  const diskStats = document.getElementById("diskStats");
+  
+  // Current value elements
+  const cpuCurrent = document.getElementById("cpuCurrent");
+  const memCurrent = document.getElementById("memCurrent");
+  const netCurrent = document.getElementById("netCurrent");
+  const diskCurrent = document.getElementById("diskCurrent");
+
+  // Charts
+  let cpuChart, memChart, netChart, diskChart;
+  let refreshTimer = null;
+  let lastData = null;
+
+  // Debug toggle
+  debugBtn.addEventListener("click", () => {
+    debugPanel.classList.toggle("visible");
+  });
+
+  // Test button - generates fake data to verify charts work
+  testBtn.addEventListener("click", () => {
+    const now = Date.now();
+    const times = [];
+    const cpuData = [];
+    const memData = [];
+    const netData = [];
+    const diskData = [];
+    
+    for (let i = 0; i < 20; i++) {
+      times.push(new Date(now - (19-i) * 60000).toLocaleTimeString());
+      cpuData.push(50 + Math.random() * 30);
+      memData.push(40 + Math.random() * 20);
+      netData.push(20 + Math.random() * 40);
+      diskData.push(10 + Math.random() * 30);
+    }
+    
+    updateAllCharts(times, cpuData, memData, netData, diskData);
+    statusLine.innerHTML = '✅ Test data loaded';
+  });
+
+  function setCustomVisible() {
+    customControls.classList.toggle("hidden", modeSel.value !== "custom");
+  }
+  modeSel.addEventListener("change", setCustomVisible);
+
+  function initCharts() {
+    console.log('Initializing ECharts...');
+    
+    // Common options
+    const baseOptions = {
+      grid: { left: '5%', right: '5%', bottom: '10%', top: '15%', containLabel: true },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+      xAxis: { type: 'category', boundaryGap: false, data: [] },
+      yAxis: { type: 'value', min: 0 },
+      series: [{
+        type: 'line',
+        smooth: true,
+        symbol: 'none',
+        areaStyle: {},
+        lineStyle: { width: 2 },
+        data: []
+      }]
+    };
+
+    // CPU Chart (0-100%)
+    cpuChart = echarts.init(document.getElementById('cpuChart'));
+    cpuChart.setOption({
+      ...baseOptions,
+      yAxis: { ...baseOptions.yAxis, max: 100 },
+      series: [{ ...baseOptions.series[0], color: '#22c55e', areaStyle: { color: 'rgba(34,197,94,0.1)' } }]
+    });
+
+    // Memory Chart (0-100%)
+    memChart = echarts.init(document.getElementById('memChart'));
+    memChart.setOption({
+      ...baseOptions,
+      yAxis: { ...baseOptions.yAxis, max: 100 },
+      series: [{ ...baseOptions.series[0], color: '#3b82f6', areaStyle: { color: 'rgba(59,130,246,0.1)' } }]
+    });
+
+    // Network Chart (auto-scale)
+    netChart = echarts.init(document.getElementById('netChart'));
+    netChart.setOption({
+      ...baseOptions,
+      series: [{ ...baseOptions.series[0], color: '#ef4444', areaStyle: { color: 'rgba(239,68,68,0.1)' } }]
+    });
+
+    // Disk Chart (auto-scale)
+    diskChart = echarts.init(document.getElementById('diskChart'));
+    diskChart.setOption({
+      ...baseOptions,
+      series: [{ ...baseOptions.series[0], color: '#eab308', areaStyle: { color: 'rgba(234,179,8,0.1)' } }]
+    });
+
+    console.log('Charts initialized');
+  }
+
+  function updateAllCharts(times, cpu, mem, net, disk) {
+    if (!times || times.length === 0) return;
+    
+    console.log('Updating charts with', times.length, 'points');
+    
+    // Update CPU chart
+    cpuChart.setOption({
+      xAxis: { data: times },
+      series: [{ data: cpu }]
+    });
+    
+    // Update Memory chart
+    memChart.setOption({
+      xAxis: { data: times },
+      series: [{ data: mem }]
+    });
+    
+    // Update Network chart
+    netChart.setOption({
+      xAxis: { data: times },
+      series: [{ data: net }]
+    });
+    
+    // Update Disk chart
+    diskChart.setOption({
+      xAxis: { data: times },
+      series: [{ data: disk }]
+    });
+    
+    // Update current values
+    if (cpu.length > 0) {
+      cpuCurrent.textContent = `${cpu[cpu.length-1].toFixed(1)}%`;
+      cpuStats.textContent = `${cpu[cpu.length-1].toFixed(1)}%`;
+    }
+    if (mem.length > 0) {
+      memCurrent.textContent = `${mem[mem.length-1].toFixed(1)}%`;
+      memStats.textContent = `${mem[mem.length-1].toFixed(1)}%`;
+    }
+    if (net.length > 0) {
+      netCurrent.textContent = `${net[net.length-1].toFixed(1)} Mb/s`;
+      netStats.textContent = `${net[net.length-1].toFixed(1)} Mb/s`;
+    }
+    if (disk.length > 0) {
+      diskCurrent.textContent = `${disk[disk.length-1].toFixed(1)} MB/s`;
+      diskStats.textContent = `${disk[disk.length-1].toFixed(1)} MB/s`;
+    }
+    
+    // Update range line
+    if (times.length > 0) {
+      rangeLine.textContent = `${times.length} points (${times[0]} - ${times[times.length-1]})`;
+    }
+  }
+
+  async function loadMetrics() {
+    if (!vcenter || !host) {
+      statusLine.innerHTML = '<span class="error">Missing vcenter/host parameters</span>';
+      return;
+    }
+
+    const mode = modeSel.value;
+    
+    let url = `${BACKEND}/api/esxi/host-metrics?`;
+    url += `vcenter=${encodeURIComponent(vcenter)}`;
+    url += `&host=${encodeURIComponent(host)}`;
+    url += `&mode=${mode}`;
+    url += `&nocache=true`;
+
+    if (mode === "custom") {
+      if (!startEl.value || !endEl.value) {
+        statusLine.innerHTML = '<span class="error">Custom range requires start and end</span>';
+        return;
+      }
+      url += `&start=${encodeURIComponent(new Date(startEl.value).toISOString())}`;
+      url += `&end=${encodeURIComponent(new Date(endEl.value).toISOString())}`;
+    }
+
+    statusLine.innerHTML = 'Loading... <span class="loading-spinner"></span>';
+
+    try {
+      console.log('Fetching:', url);
+      const res = await fetch(url);
+      
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      
+      const data = await res.json();
+      console.log('Received data:', data);
+      
+      if (data.error) {
+        throw new Error(data.error);
+      }
+
+      lastData = data;
+      
+      // Update debug panel
+      debugContent.textContent = JSON.stringify({
+        time: new Date().toLocaleTimeString(),
+        points: data.timestamps?.length || 0,
+        cpu: data.cpu?.slice(-3) || [],
+        mem: data.mem?.slice(-3) || [],
+        net: data.net?.slice(-3) || [],
+        disk: data.disk?.slice(-3) || []
+      }, null, 2);
+
+      // Format timestamps for display
+      const times = (data.timestamps || []).map(ts => {
+        try {
+          const d = new Date(ts);
+          return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch {
+          return ts;
+        }
+      });
+
+      // Update charts
+      updateAllCharts(
+        times,
+        data.cpu || [],
+        data.mem || [],
+        data.net || [],
+        data.disk || []
+      );
+
+      statusLine.innerHTML = `✅ Updated at ${new Date().toLocaleTimeString()}`;
+
+    } catch (error) {
+      console.error('Load error:', error);
+      statusLine.innerHTML = `<span class="error">❌ Error: ${error.message}</span>`;
+    }
+  }
+
+  function configureAutoRefresh() {
+    if (refreshTimer) {
+      clearInterval(refreshTimer);
+    }
+    
+    const mode = modeSel.value;
+    const ms = mode === "realtime" ? 10000 : 60000;
+    
+    refreshTimer = setInterval(() => {
+      console.log('Auto-refreshing...');
+      loadMetrics();
+    }, ms);
+  }
+
+  // Apply button handler
+  applyBtn.addEventListener("click", () => {
+    loadMetrics();
+    configureAutoRefresh();
+  });
+
+  // Handle window resize
+  window.addEventListener('resize', () => {
+    if (cpuChart) cpuChart.resize();
+    if (memChart) memChart.resize();
+    if (netChart) netChart.resize();
+    if (diskChart) diskChart.resize();
+  });
+
+  // Initialize
+  function initialize() {
+    pageTitle.textContent = host ? `ESXi Performance: ${host}` : 'ESXi Performance';
+    hintLine.textContent = host ? `${host} @ ${vcenter}` : 'No host selected';
+    
+    // Set default dates
+    const now = new Date();
+    const yesterday = new Date(now - 24*60*60*1000);
+    startEl.value = yesterday.toISOString().slice(0, 16);
+    endEl.value = now.toISOString().slice(0, 16);
+    
+    setCustomVisible();
+    
+    // Initialize ECharts
+    setTimeout(() => {
+      initCharts();
+      
+      // Load initial data
+      loadMetrics().then(() => {
+        configureAutoRefresh();
+      });
+    }, 100);
+  }
+
+  // Start the app
+  initialize();
+
+  // Clean up
+  window.addEventListener('beforeunload', () => {
+    if (refreshTimer) clearInterval(refreshTimer);
+  });
+</script>
+</body>
+</html>
